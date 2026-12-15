@@ -23,9 +23,8 @@ The language can be switched at runtime under Settings ▸ Language.
   and placed directly with their native alpha — no more color-keying that leaves a colored halo
   around edges. Models without alpha support keep the solid magenta background + color-key path.
   If the model returns an opaque image anyway, the plugin says so ("模型未给透明底") instead of
-  keying anyway.
-- **`gpt-image-2.6` is the default and supports transparency** — verified against both
-  `/v1/images/generations` and `/v1/images/edits`; it now uses the transparent drop path.
+  keying anyway. Native alpha was verified on 2026-12-15 for `gpt-image-2.6` (both
+  `/v1/images/generations` and `/v1/images/edits`) and `gpt-image-2.5-sunburst` (`/v1/images/edits`).
 - **Network policy module (`net.js`)** — requests go direct first; only real network errors fall
   back to the optional local helper proxy (`127.0.0.1:18765`). HTTP 4xx/5xx business errors never
   trigger a downgrade. Environment self-check reports whether a local proxy was detected.
