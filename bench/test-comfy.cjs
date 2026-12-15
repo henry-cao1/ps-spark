@@ -330,10 +330,12 @@ w.document.body.appendChild(stub);
     w.eval('decompUsesNativeAlpha("gpt-image-2.5")') === true &&
     w.eval('decompUsesNativeAlpha("gpt-image-2.5-flare")') === true &&
     w.eval('decompUsesNativeAlpha("gpt-image-2")') === true &&
-    w.eval('decompUsesNativeAlpha("gpt-image-2.6")') === false &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2.6")') === true &&
     w.eval('decompUsesNativeAlpha("nano-banana-pro")') === false, "");
   ck("透明：nano-banana-3 标记为原生透明模型",
     w.eval('modelAlphaSupport("nano-banana-3")') === "native", w.eval('modelAlphaSupport("nano-banana-3")'));
+  ck("透明：gpt-image-2.6 实测支持透明通道（generations + edits 均返回真 Alpha）",
+    w.eval('modelAlphaSupport("gpt-image-2.6")') === "native", w.eval('modelAlphaSupport("gpt-image-2.6")'));
 
   w.setGenModelOverride("");
   /* 10) 内置模板：新机器一键建预设，重复添加不重复 */

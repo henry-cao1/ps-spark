@@ -486,6 +486,7 @@ I18N.dict.en = {
   "基础 · 比例/1K": "basic · aspect/1K",
   "默认 · 比例/1K": "default · aspect/1K",
   "默认 · 最新 · 比例/1K": "default · latest · aspect/1K",
+  "默认 · 最新 · 比例/1K · 支持透明": "default · latest · aspect/1K · alpha",
   "比例/1K": "aspect/1K",
   "最新": "latest",
   "1–4K · 支持透明": "1–4K · alpha",

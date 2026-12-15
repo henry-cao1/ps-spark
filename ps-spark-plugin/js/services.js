@@ -1251,7 +1251,8 @@ function comfyModelLabel(m) {
 /* 哪些模型真的支持透明通道（background: transparent）。
  * 只列确认过的：猜错会拿到"棋盘格伪透明"，比不透明更难处理。
  * 本地模型由预设里的 alpha 字段声明，不在这里猜。 */
-const ALPHA_NATIVE_MODELS = ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2", "nano-banana-3"];
+/* gpt-image-2.6：2026-12-15 实测 /v1/images/generations 与 /v1/images/edits 均返回真透明 RGBA PNG（背景 alpha=0、边缘抗锯齿干净）。 */
+const ALPHA_NATIVE_MODELS = ["gpt-image-2.6", "gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2", "nano-banana-3"];
 
 function modelAlphaSupport(mdl) {
   if (isComfyModel(mdl)) {
@@ -1337,7 +1338,7 @@ const IMAGE_MODEL_PRESETS = [
   { id: "gpt-image-2.5-flare", label: "gpt-image-2.5-flare（1–4K · 支持透明）", group: "gpt", sizeKind: "pixel14k", imageSize: [] },
   { id: "gpt-image-2.5-sunburst", label: "gpt-image-2.5-sunburst（1–4K · 最高质量）", group: "gpt", sizeKind: "pixel14k", imageSize: [] },
   /* 2.6：同一端点同一套参数（model/prompt/images/aspectRatio/quality），尺寸按比例 1K 像素值 */
-  { id: "gpt-image-2.6", label: "gpt-image-2.6（默认 · 最新 · 比例/1K）", group: "gpt", sizeKind: "ratio1k", imageSize: [] },
+  { id: "gpt-image-2.6", label: "gpt-image-2.6（默认 · 最新 · 比例/1K · 支持透明）", group: "gpt", sizeKind: "ratio1k", imageSize: [] },
   /* —— nano-banana 系列（比例出图，走统一端点 /v1/api/generate） —— */
   { id: "nano-banana-fast", label: "nano-banana-fast（快速 · 仅比例）", group: "nano", sizeKind: "ratio", imageSize: [] },
   { id: "nano-banana-pro", label: "nano-banana-pro（分辨率 1–4K 可选）", group: "nano", sizeKind: "ratio", imageSize: ["1K", "2K", "4K"] },
