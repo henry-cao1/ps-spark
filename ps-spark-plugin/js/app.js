@@ -4364,12 +4364,15 @@ function renderDecompStep3(host) {
 const DECOMP_KEY_COLOR = "#FF00FF";
 
 /* 拆图元素层是否走「透明通道直落」（不抠色）：
- * 模型本身支持透明输出（当前为 nano-banana-3，实测能返回带真 alpha 的 PNG）。
+ * 凡支持透明通道的模型都优先透明落图——
+ *   · nano-banana-3 等可分层模型（isLayeredModel）；
+ *   · modelAlphaSupport 判定为 native 的模型（gpt-image-2 / 2.5 / 2.5-flare、本地预设 alpha:"native"）。
  * 走这条时提示词要求透明背景 PNG，落图后保留模型原生 alpha——再按洋红抠色反而会在
- * 轮廓边缘留下一圈底色毛边（用户实测截图）。gpt-image-2 / 2.5 虽声明 background:transparent，
- * 但经网关实测常回白底 / 半透明彩雾，仍保留「纯洋红底 + 抠色」。 */
+ * 轮廓边缘留下一圈底色毛边（用户实测截图）。不支持透明的模型保留「纯洋红底 + 抠色」。 */
 function decompUsesNativeAlpha(mdl) {
-  return (typeof isLayeredModel === "function") && isLayeredModel(mdl);
+  if (typeof isLayeredModel === "function" && isLayeredModel(mdl)) return true;
+  if (typeof modelAlphaSupport === "function" && modelAlphaSupport(mdl) === "native") return true;
+  return false;
 }
 
 function buildDecompLayerPrompt(L, useColorKey) {
@@ -4608,8 +4611,9 @@ async function startDecomp() {
       try {
         const mdlDc = resolveModel("decomp");
         /* 两条路：
-         *  - 模型支持透明输出（nano-banana-3）：要求透明背景 PNG，落图直接保留原生 alpha（不抠色）；
-         *  - 其它模型：走「纯洋红底 + 抠色」（经网关常回白底 / 半透明彩雾，纯色底最稳）。 */
+         *  - 支持透明通道的模型（modelAlphaSupport === "native" / 可分层模型）：
+         *    要求透明背景 PNG，落图直接保留原生 alpha（不抠色）；
+         *  - 不支持透明的模型：走「纯洋红底 + 抠色」。 */
         const nativeAlpha = !isBg(L) && decompUsesNativeAlpha(mdlDc);
         const keyMode = !isBg(L) && !nativeAlpha;
         const prompt = isBg(L) ? buildDecompBgPrompt(itemNames, L) : buildDecompLayerPrompt(L, keyMode);
@@ -4620,7 +4624,7 @@ async function startDecomp() {
         if (isNanoModel(mdlDc)) {
           /* nano 系列：统一端点；aspectRatio 取与画布最接近的比例，逐层归位才准确 */
           if (i === 0) {
-            if (nativeAlpha) log("提示：拆图元素层按「透明背景 PNG」直落（nano-banana-3 支持透明通道，不抠色）");
+            if (nativeAlpha) log("提示：拆图元素层按「透明背景 PNG」直落（当前模型支持透明通道，不抠色）");
             else log("提示：拆图元素层统一按「纯洋红底 + 抠色」处理，与模型是否支持透明通道无关");
           }
           diag("路由：统一端点 /v1/api/generate（拆图并发）aspect=" + wantSize +
@@ -4636,6 +4640,7 @@ async function startDecomp() {
             quality: normalizeQualityForModel(mdlDc, getDefaults().quality || "auto"),
             image: base
           };
+          if (nativeAlpha) payload.background = "transparent";
           try {
             r = await callApi("/v1/images/edits", payload, true);
           } catch (eS) {

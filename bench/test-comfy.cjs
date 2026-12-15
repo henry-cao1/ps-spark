@@ -325,9 +325,11 @@ w.document.body.appendChild(stub);
   ck("透明：真透明提示词要求透明背景 PNG、找不到时给全透明图",
     pAl.indexOf("透明背景 PNG") >= 0 && pAl.indexOf("全透明的空白图") >= 0 &&
     pKey.indexOf("全透明的空白图") < 0 && pAl.indexOf("纯色底图") < 0, "");
-  ck("透明：nano-banana-3 走透明直落（不抠色），gpt-image/其它 nano 保持纯色底",
+  ck("透明：所有支持透明通道的模型都优先透明直落（不抠色）",
     w.eval('decompUsesNativeAlpha("nano-banana-3")') === true &&
-    w.eval('decompUsesNativeAlpha("gpt-image-2.5")') === false &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2.5")') === true &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2.5-flare")') === true &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2")') === true &&
     w.eval('decompUsesNativeAlpha("gpt-image-2.6")') === false &&
     w.eval('decompUsesNativeAlpha("nano-banana-pro")') === false, "");
   ck("透明：nano-banana-3 标记为原生透明模型",
