@@ -388,6 +388,8 @@ function scRender() {
       sum.className = "status-line";
     }
   }
+  /* UXP 下 MutationObserver 不可靠：动态行必须在渲染点主动翻译 */
+  if (typeof i18nFlush === "function") i18nFlush();
 }
 
 function openSelfCheck(opts) {
@@ -457,6 +459,11 @@ function scDiagText() {
   return text;
 }
 
+function scSetStatus(text, level) {
+  setStatusEl("scSummary", text, level);
+  if (typeof i18nFlush === "function") i18nFlush();
+}
+
 async function scCopyDiag() {
   const text = scDiagText();
   try {
@@ -468,16 +475,16 @@ async function scCopyDiag() {
     } else {
       throw new Error("当前环境不支持写剪贴板");
     }
-    setStatusEl("scSummary", "诊断信息已复制（不含 Key，可直接发给反馈邮箱）", "ok");
+    scSetStatus("诊断信息已复制（不含 Key，可直接发给反馈邮箱）", "ok");
   } catch (e) {
     /* 剪贴板不可用时退到保存文件 */
     try {
       const f = await fs.getFileForSaving("psspark-diagnose.txt", { types: ["txt"] });
       if (!f) return;
       await f.write(text, { format: formats.utf8 });
-      setStatusEl("scSummary", "已保存诊断文件：" + (f.nativePath || f.name), "ok");
+      scSetStatus("已保存诊断文件：" + (f.nativePath || f.name), "ok");
     } catch (e2) {
-      setStatusEl("scSummary", "导出失败：" + scErrText(e2), "err");
+      scSetStatus("导出失败：" + scErrText(e2), "err");
     }
   }
 }

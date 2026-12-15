@@ -715,6 +715,26 @@ I18N.dict.en = {
   "去适配": "Adapt",
   "去处理": "Fix",
   "需升级 Photoshop": "Upgrade Photoshop",
+  "未知错误": "Unknown error",
+  "浏览器预览环境，装到 PS 面板后会检查": "Browser preview environment; this is checked inside the Photoshop panel",
+  "读不到版本号（面板能加载说明 ≥ 24.4，可忽略）；如要核对，看菜单 帮助 ▸ 系统信息":
+    "Cannot read the version (if the panel loads it is ≥ 24.4, so this can be ignored); to verify, see Help ▸ System Info",
+  "查看要求": "See requirements",
+  "未填写。没有 Key 只能使用本机 ComfyUI": "Not set. Without a key, only local ComfyUI is available",
+  "Key 已保存，但服务地址为空": "Key saved, but the service URL is empty",
+  "未配置：拆图蓝图、提示词助手、一句话定位不可用；只做生成/编辑可以忽略":
+    "Not set: Split blueprints, the prompt assistant and one-line locate are unavailable; ignore this if you only use Generate/Edit",
+  "已配置": "Configured",
+  "已配置（未验证）": "Configured (not verified)",
+  "未配置本地模型：不影响云端功能，需要本机出图时再配":
+    "No local model configured: cloud features are unaffected; set it up when you need local generation",
+  "未初始化（不影响生成，结果只留在图层）": "Not initialized (generation still works; results stay in layers only)",
+  "网络通道": "Network route",
+  "未配置服务地址，跳过": "No service URL configured; skipped",
+  "自检本身出错": "Self-check failed",
+  "当前环境不支持写剪贴板": "Writing to the clipboard is not supported in this environment",
+  "诊断信息已复制（不含 Key，可直接发给反馈邮箱）":
+    "Diagnostics copied (no keys included; safe to send to the feedback email)",
 
   /* ===== 批量 ===== */
   "1 · 选择输入": "1 · Source",
@@ -740,6 +760,33 @@ I18N.dict.en = {
   "完成": "Done",
   "跳过": "Skipped",
   "生成 CSV 模板…": "Save CSV template…",
+  "PSD（保留图层）": "PSD (keep layers)",
+  "（无提示词）": "(no prompt)",
+  "请选择功能": "Choose a feature",
+  "先选择源文件夹（或换成 CSV）": "Choose a source folder first (or switch to CSV)",
+  "先选择 CSV 文件": "Choose a CSV file first",
+  "没有可执行的任务": "No runnable jobs",
+  "先选择输出目录": "Choose an output folder first",
+  "正在取消…（当前这条跑完就停）": "Cancelling… (stops after the current item finishes)",
+  "未选择输出目录": "No output folder selected",
+  "新建画布失败": "Failed to create a new canvas",
+  "未执行（可能有其它运行占用）": "Not run (another job may be occupying the runner)",
+  "选择装源图的文件夹；支持 PNG / JPG / PSD / TIFF / WebP。输出另选目录，不覆盖原图。":
+    "Choose the folder containing source images; supports PNG / JPG / PSD / TIFF / WebP. Output goes to a separate folder and never overwrites originals.",
+  "提示词模板：{{name}} 取文件名，CSV 里任意列都能当占位符，例如：把背景换成{{scene}}，主色{{color}}":
+    "Prompt template: {{name}} is the file name; any CSV column works as a placeholder, e.g. replace the background with {{scene}}, main color {{color}}",
+  "建议用「相似图 / 抠图 / 局部重绘 / 文生图」；需要选区的功能（换色等）在没有选区的源图上会逐条失败并记在结果里。":
+    "Recommended features: Similar image / Cutout / Local redraw / Text to image; features that need a selection (e.g. recolour) fail per item on images without one and are logged in the results.",
+  "列名：file / prompt / model / size / tool / output，其余列作为占位符。单元格里用 | 分隔多值可展开矩阵。file 列相对 CSV 所在目录。":
+    "Columns: file / prompt / model / size / tool / output; other columns become placeholders. Separate multiple values in a cell with | to expand a matrix. The file column is relative to the CSV folder.",
+  "没读到同目录的图：先切到「文件夹」选一次源图目录，再切回「CSV 清单」，file 列就能对上。":
+    "No images found in the same folder: choose the source folder under “Folder” once, then switch back to “CSV list” so the file column matches.",
+  "另存到独立目录，不覆盖源文件；同名自动加 -2、-3。":
+    "Saved to a separate folder; source files are never overwritten; duplicate names automatically get -2, -3.",
+  "可用：{index} 序号 · {name} 源文件名 · {{列名}}；非法字符自动替换。":
+    "Available: {index} index · {name} source file name · {{column}}; invalid characters are replaced automatically.",
+  "串行执行：每条 = 打开源图 → 跑一次当前功能 → 导出 → 关文档。失败不中断，结束后看下面列表。":
+    "Runs serially: each job = open source → run the current feature once → export → close document. Failures do not stop the batch; check the list below when finished.",
   "只保留画面中的主体（人物／商品／物体），完整移除背景并输出透明背景图像；主体边缘干净自然（发丝等细节保留），不要改变主体的颜色、质感与细节；背景区域必须完全透明。":
     "Keep only the subject (person / product / object), remove the background completely and output a transparent image; edges must be clean and natural (hair details preserved); do not change the subject's colour, texture or details; the background must be fully transparent."
 };
@@ -856,7 +903,119 @@ I18N.patterns = [
   [/^(\d+) 个图层导出失败：(.*)$/, "$1 layer(s) failed to export: $2"],
   [/^未框选 · 按整幅画面处理 · (.+)$/,
     function (full, x) { return "No selection · whole image · " + i18nText(x); }],
-  [/^★ 收藏 (\d+)$/, "★ Favorites $1"]
+  [/^★ 收藏 (\d+)$/, "★ Favorites $1"],
+  /* ---- 自检向导 ---- */
+  [/^Photoshop (.+)（要求 ≥ ([\d.]+)）$/, "Photoshop $1 (requires ≥ $2)"],
+  [/^Photoshop (.+) 低于 ([\d.]+)，插件无法运行；请升级 Photoshop$/,
+    "Photoshop $1 is below $2; the plugin cannot run. Please upgrade Photoshop"],
+  [/^连接正常 · (.+) · (\d+)ms$/, "Connected · $1 · $2ms"],
+  [/^Key 无效（HTTP (\d+)）· 到后台核对 Key 或切换节点$/,
+    "Invalid key (HTTP $1) · check the key in your dashboard or switch nodes"],
+  [/^Key 可用（鉴权已通过，HTTP (\d+) 为参数类响应）· (\d+)ms$/,
+    "Key works (auth passed; HTTP $1 is a parameter error response) · $2ms"],
+  [/^连不上 (.+?)：(.+)（检查网络 \/ 代理 \/ 节点地址）$/,
+    function (full, base, err) { return "Cannot reach " + base + ": " + err + " (check network / proxy / node URL)"; }],
+  [/^(.+?)（缺 (.+)）$/,
+    function (full, name, miss) {
+      const items = String(miss).split("、").map(function (x) {
+        const m = /^模型 (.+)$/.exec(x);
+        return m ? "model " + m[1] : x;
+      });
+      return name + " (missing " + items.join(", ") + ")";
+    }],
+  [/^连不上：(.+?)(?: 等 (\d+) 个预设)?（先启动 ComfyUI，或核对地址 127\.0\.0\.1 \/ 局域网 IP）$/,
+    function (full, names, n) {
+      return "Cannot connect: " + String(names).replace(/、/g, ", ") +
+        (n ? " (and " + n + " presets in total)" : "") +
+        " (start ComfyUI first, or check 127.0.0.1 / LAN IP)";
+    }],
+  [/^(.+) · 点「适配本机模型」或补模型\/节点$/,
+    function (full, all) {
+      return String(all).split("；").map(function (x) { return i18nText(x); }).join("; ") +
+        " · click “Adapt local models” or install missing models/nodes";
+    }],
+  [/^在线并可跑：(.+?)(?: 等 (\d+) 个预设)?$/,
+    function (full, names, n) {
+      return "Online and ready: " + String(names).replace(/、/g, ", ") +
+        (n ? " (and " + n + " presets in total)" : "");
+    }],
+  [/^直连正常（(\d+)ms）( · 另检测到本地代理)?$/,
+    function (full, ms, helper) {
+      return "Direct connection OK (" + ms + "ms)" + (helper ? " · local helper also detected" : "");
+    }],
+  [/^直连被阻断，但本地代理可用，请求会自动改走代理(?:（代理模式：(.+)）)?$/,
+    function (full, mode) {
+      return "Direct connection is blocked, but the local helper is available; requests will switch to it automatically" +
+        (mode ? " (proxy mode: " + mode + ")" : "");
+    }],
+  [/^直连失败且没有可用代理。直连=(.+?)；代理探测=(.+?)。若代理确实在跑，说明 UXP 的 XHR 访问 127\.0\.0\.1 被拦（扩展权限\/混合内容策略）$/,
+    function (full, directErr, helperErr) {
+      return "Direct connection failed and no helper is available. direct=" +
+        (directErr === "失败" ? "failed" : directErr) + "; helper probe=" +
+        (helperErr === "未执行" ? "not run" : helperErr) +
+        ". If the helper is actually running, UXP XHR access to 127.0.0.1 is blocked (extension permission / mixed-content policy)";
+    }],
+  [/^可写：(.+)$/, "Writable: $1"],
+  [/^不可写：(.+)（在设置 ▸ 历史记录里换一个目录）$/,
+    function (full, err) { return "Not writable: " + i18nText(err) + " (choose another folder in Settings ▸ History)"; }],
+  [/^有 (\d+) 项没通过(?:，(\d+) 项待确认)?；按每行右侧的按钮处理$/,
+    function (full, bad, warn) {
+      return bad + " check(s) failed" + (warn ? ", " + warn + " need attention" : "") +
+        "; use the button on the right of each row";
+    }],
+  [/^基础功能可用，(\d+) 项可选未配置$/,
+    function (full, n) { return "Core features work; " + n + " optional item(s) not configured"; }],
+  [/^全部通过（(\d+) 项）$/, "All passed ($1 checks)"],
+  [/^已保存诊断文件：(.+)$/, "Diagnostics file saved: $1"],
+  [/^导出失败：(.+)$/, "Export failed: $1"],
+  /* ---- 批量 ---- */
+  [/^已选文件夹：(.+) · (\d+) 张图$/, "Folder selected: $1 · $2 image(s)"],
+  [/^选择文件夹失败：(.+)$/, "Failed to choose folder: $1"],
+  [/^已读 CSV：(.+?) · (\d+) 行 · 列：(.*?)(?: · 同目录 (\d+) 张图)?$/,
+    function (full, name, rows, cols, n) {
+      return "CSV loaded: " + name + " · " + rows + " row(s) · columns: " + cols +
+        (n ? " · " + n + " image(s) in the same folder" : "");
+    }],
+  [/^读取 CSV 失败：(.+)$/, "Failed to read CSV: $1"],
+  [/^选择输出目录失败：(.+)$/, "Failed to choose output folder: $1"],
+  [/^输出目录：(.+)$/, "Output folder: $1"],
+  [/^输出到：(.+)$/, "Output to: $1"],
+  [/^已选：(.+) · (\d+) 张图（只读一层）$/, "Selected: $1 · $2 image(s) (top level only)"],
+  [/^已读：(.+) · (\d+) 行 · 列：(.*) · 可用源图 (\d+) 张（CSV 同目录，只读一层）$/,
+    function (full, name, rows, cols, n) {
+      return "Loaded: " + name + " · " + rows + " row(s) · columns: " + cols +
+        " · " + n + " source image(s) available (same folder as CSV, top level only)";
+    }],
+  [/^找不到文件：(.+)$/, "File not found: $1"],
+  [/^第 (\d+) 条没有源图（功能「(.+)」需要图片）$/,
+    function (full, i, tool) {
+      return "Job " + i + " has no source image (the “" + i18nText(tool) + "” feature needs an image)";
+    }],
+  [/^任务超过 2000 条，请拆小批（当前 (\d+) 条）$/,
+    "More than 2000 jobs — split into smaller batches ($1 jobs now)"],
+  [/^共 (\d+) 条 · 带源图 (\d+) 条 · 纯生成 (\d+) 条 · 输出 (PSD|PNG) · 模型 (.+) · (目录已选|未选输出目录)$/,
+    function (full, total, withImg, pure, fmt, model, dir) {
+      let follow = false;
+      if (/（跟随设置）$/.test(model)) { follow = true; model = model.replace(/（跟随设置）$/, ""); }
+      if (model === "未定") model = "unset";
+      else model = i18nText(model) + (follow ? " (follows settings)" : "");
+      return "Total " + total + " · with source " + withImg + " · text-only " + pure +
+        " · output " + fmt + " · model " + model + " · " +
+        (dir === "目录已选" ? "output folder set" : "no output folder");
+    }],
+  [/^（新建画布） → (.+)$/, "(new canvas) → $1"],
+  [/^…… 其余 (\d+) 条运行时逐条显示$/, "… and $1 more shown one by one while running"],
+  [/^已规划 (\d+) 条任务，确认后点「开始批量」$/, "$1 job(s) planned; click “Start batch” to run"],
+  [/^运行中 (\d+) \/ (\d+)（(\d+)%）$/, "Running $1 / $2 ($3%)"],
+  [/^已结束 (\d+) \/ (\d+)（(\d+)%）$/, "Finished $1 / $2 ($3%)"],
+  [/^批量结束：成功 (\d+) · 失败 (\d+) · 跳过 (\d+) · 用时 (\d+)s$/,
+    "Batch finished: $1 succeeded · $2 failed · $3 skipped · took $4s"],
+  [/^模板已保存：(.+?)（file 列填文件夹里的文件名）$/, "Template saved: $1 (put image file names in the file column)"],
+  [/^保存模板失败：(.+)$/, "Failed to save template: $1"],
+  [/^打不开源图：(.+)$/, "Cannot open source image: $1"],
+  [/^功能不存在：(.+)$/, "Unknown feature: $1"],
+  [/^画布 (\d+x\d+)$/, "Canvas $1"],
+  [/^等 (\d+) 条$/, " ($1 total)"]
 ];
 
 /* 中文原文 → 英文：精确词典 → 组合规则 → 括号内描述翻译；都不命中则原样返回 */

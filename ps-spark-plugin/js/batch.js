@@ -297,10 +297,14 @@ function batchPreview() {
   if (r.jobs.length > 3) host.appendChild(el("div", "dim-note", "…… 其余 " + (r.jobs.length - 3) + " 条运行时逐条显示"));
   if (r.errors.length) {
     const e = el("div", "status-line err");
-    e.textContent = r.errors.slice(0, 3).join("；") + (r.errors.length > 3 ? (" 等 " + r.errors.length + " 条") : "");
+    const en = (typeof i18nLang === "function") && i18nLang() === "en";
+    let msg = r.errors.slice(0, 3).map(batchText).join(en ? "; " : "；");
+    if (r.errors.length > 3) msg += batchText("等 " + r.errors.length + " 条");
+    e.textContent = msg;
     host.appendChild(e);
   }
   if (r.jobs.length) showBatchStatus("已规划 " + r.jobs.length + " 条任务，确认后点「开始批量」", "");
+  batchFlush(host);
 }
 
 /* ---------------- 执行 ---------------- */
@@ -505,11 +509,20 @@ function batchCancel() {
 
 /* ---------------- 界面 ---------------- */
 
+function batchText(s) {
+  return (typeof i18nText === "function") ? i18nText(s) : s;
+}
+
+function batchFlush(root) {
+  if (typeof i18nFlush === "function") i18nFlush(root);
+}
+
 function showBatchStatus(text, cls) {
   const elx = $("batchStatus");
   if (elx) {
     elx.textContent = text;
     elx.className = "status-line" + (cls ? (" " + cls) : "");
+    batchFlush(elx);
   }
 }
 
@@ -541,6 +554,7 @@ function renderBatchProgress() {
     list.appendChild(row);
   });
   host.appendChild(list);
+  batchFlush(host);
 }
 
 function batchField(label, node) {
@@ -702,6 +716,7 @@ function renderBatchView() {
   if (BATCH.total) renderBatchProgress();
 
   if (BATCH.jobs.length && !BATCH.running) batchPreview();
+  batchFlush(host);
 }
 
 /* CSV 模板：让用户先跑一条看效果 */
