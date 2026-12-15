@@ -64,7 +64,7 @@ function xhrRequest(opts) {
 
 /* 手动构造 multipart/form-data（UXP 部分版本无 FormData） */
 function buildMultipart(fields) {
-  const boundary = "----PS SparkBoundary" + Date.now();
+  const boundary = "----PSSparkBoundary" + Date.now();
   const parts = [];
   for (const name of Object.keys(fields)) {
     parts.push(utf8Bytes(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n`));
@@ -505,7 +505,7 @@ function b64ToBytes(b64) {
 
 /* multipart：既要文本字段，也要二进制文件（ComfyUI /upload/image 需要真文件） */
 function buildBinaryMultipart(fields, files) {
-  const boundary = "----PS SparkBoundary" + Date.now();
+  const boundary = "----PSSparkBoundary" + Date.now();
   const chunks = [];
   const pushStr = function (s) { chunks.push(utf8Bytes(s)); };
   Object.keys(fields || {}).forEach(function (k) {

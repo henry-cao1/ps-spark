@@ -202,6 +202,13 @@ d.body.appendChild(stub);
     w.eval('NET.healthy("{\\"ok\\": true}")') === true &&
     w.eval('NET.healthy("{\\"ok\\":false}")') === false, "");
 
+  /* ---- 8.8) multipart boundary 不得含空格（否则服务端解析失败 → HTTP 400 Parameter data type error） ---- */
+  ck("multipart：文本表单 boundary 无空格且与 body 一致",
+    w.eval('(function(){var m=buildMultipart({model:"m",prompt:"p"});var b=m.contentType.split("boundary=")[1];return !!b && !/\\s/.test(b) && m.contentType==="multipart/form-data; boundary="+b;})()') === true, "");
+  ck("multipart：二进制表单 boundary 无空格、带文件名与 Content-Type",
+    w.eval('(function(){var m=buildBinaryMultipart({model:"m"},[{field:"image",filename:"image.png",type:"image/png",bytes:new Uint8Array([137,80,78,71])}]);var b=m.contentType.split("boundary=")[1];if(!b||/\\s/.test(b))return "bad-boundary";var s="";var u=new Uint8Array(m.body);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return /name="image"; filename="image.png"/.test(s)&&/Content-Type: image\\/png/.test(s)&&s.indexOf("--"+b+"--")>=0?"ok":"bad-body";})()') === "ok",
+    w.eval('(function(){var m=buildBinaryMultipart({model:"m"},[{field:"image",filename:"image.png",type:"image/png",bytes:new Uint8Array([1])}]);return m.contentType;})()'));
+
   /* ---- 9) 界面接入 ---- */
   ck("界面：顶栏有批量 Tab", !!d.querySelector('.tab[data-tab="batch"]'), "");
   w.switchTab("batch");
