@@ -1251,7 +1251,7 @@ function comfyModelLabel(m) {
 /* 哪些模型真的支持透明通道（background: transparent）。
  * 只列确认过的：猜错会拿到"棋盘格伪透明"，比不透明更难处理。
  * 本地模型由预设里的 alpha 字段声明，不在这里猜。 */
-const ALPHA_NATIVE_MODELS = ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2"];
+const ALPHA_NATIVE_MODELS = ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2", "nano-banana-3"];
 
 function modelAlphaSupport(mdl) {
   if (isComfyModel(mdl)) {
@@ -1349,7 +1349,10 @@ const IMAGE_MODEL_PRESETS = [
   { id: "nano-banana-2.1", label: "nano-banana-2.1（1–4K · 含极端比例）", group: "nano", sizeKind: "ratioExt", imageSize: ["1K", "2K", "4K"] },
   { id: "nano-banana-2-cl", label: "nano-banana-2-cl（1K · 含极端比例）", group: "nano", sizeKind: "ratioExt", imageSize: ["1K"] },
   { id: "nano-banana-2-2k-cl", label: "nano-banana-2-2k-cl（2K · 含极端比例）", group: "nano", sizeKind: "ratioExt", imageSize: ["2K"] },
-  { id: "nano-banana-2-4k-cl", label: "nano-banana-2-4k-cl（4K · 含极端比例）", group: "nano", sizeKind: "ratioExt", imageSize: ["4K"] }
+  { id: "nano-banana-2-4k-cl", label: "nano-banana-2-4k-cl（4K · 含极端比例）", group: "nano", sizeKind: "ratioExt", imageSize: ["4K"] },
+  /* 3：2026-12 上线。接口没加新字段，分层/透明度都靠提示词；比例与 2.1 一致（含 1:4~8:1）。
+     层数具体返回形态（单图多结果 or 多张 url）待实测，见 isLayeredModel 的注释。 */
+  { id: "nano-banana-3", label: "nano-banana-3（最新 · 可分层/透明 · 1–4K）", group: "nano", sizeKind: "ratioExt", imageSize: ["1K", "2K", "4K"] }
 ];
 
 /* 尺寸选项①：gpt-image-2 / gpt-image-2.5 —— 支持比例出图（按 1K 像素值发送） */
@@ -1472,6 +1475,12 @@ function imgModelPreset(model) {
 /* nano-banana 系列统一走 /v1/api/generate（OpenAI 兼容端点未文档化支持该族） */
 function isNanoModel(model) {
   return /^nano-banana/.test(String(model || ""));
+}
+
+/* 具备「原生分图层 / 透明度」能力的模型（接口层面无独立字段，靠提示词驱动）。
+ * nano-banana-3 是首个声明该能力的模型；拆图面板据此不再提示「nano 会重新构图」。 */
+function isLayeredModel(model) {
+  return /^nano-banana-3(?:-|$)/.test(String(model || ""));
 }
 
 function sizeOptionsForModel(model) {

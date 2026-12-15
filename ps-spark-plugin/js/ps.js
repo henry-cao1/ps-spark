@@ -581,6 +581,56 @@ async function decompProbeKeyBg(docId, layerId) {
   }
 }
 
+/* 拆图：探测结果层是否自带「可用的透明通道」（支持透明输出的模型走透明 PNG 直落）。
+ * 支持透明的模型（nano-banana-3）返回的 PNG 本身带 alpha，图层落进 PS 就是透明的；
+ * 这时绝不能再走洋红抠色——抠色会按颜色容差再削掉一圈边缘像素，留下底色毛边。
+ * 判定（按 128×128 抽样，不改图层任何像素）：
+ *   - 必须真读到 4 通道（3 通道 = 图层完全不透明，模型给了白底/场景底）；
+ *   - 不透明像素占比在 0.4%–90% 之间（全透明=没画东西，近 100%=整幅图）；
+ *   - 画布外圈（6% 边框）不透明占比 < 35%（外圈透明才说明元素被抠出、背景已透明）。
+ * 返回 { ok, comps, ratio, borderRatio, reason }；读像素异常返回 null。 */
+async function decompProbeAlpha(docId, layerId) {
+  try {
+    const N = 128;
+    const px = await readPixelsCompat({
+      documentID: docId,
+      layerID: layerId,
+      targetSize: { width: N, height: N },
+      componentSize: 8,
+      colorSpace: "RGB",
+      applyAlpha: false
+    });
+    if (!px || !px.length) return null;
+    const ch = px.length >= N * N * 4 ? 4 : 3;
+    if (ch < 4) {
+      diag("decomp alpha: 结果层没有 alpha 通道（3 通道，模型未返回透明背景）");
+      return { ok: false, comps: 3, ratio: 1, borderRatio: 1, reason: "no-alpha" };
+    }
+    const band = Math.max(2, Math.round(N * 0.06));
+    let opaque = 0, border = 0, borderOpaque = 0;
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const a = px[(y * N + x) * 4 + 3];
+        if (a > 24) opaque++;
+        if (x < band || x >= N - band || y < band || y >= N - band) {
+          border++;
+          if (a > 128) borderOpaque++;
+        }
+      }
+    }
+    const ratio = opaque / (N * N);
+    const borderRatio = border ? borderOpaque / border : 0;
+    const ok = ratio > 0.004 && ratio < 0.9 && borderRatio < 0.35;
+    const reason = ok ? "" : (ratio <= 0.004 ? "empty" : "opaque-bg");
+    diag("decomp alpha: 透明通道探测 → 不透明 " + (Math.round(ratio * 1000) / 10) + "%，外圈不透明 " +
+      Math.round(borderRatio * 100) + "%，" + (ok ? "可用（透明 PNG 直落）" : ("不可用：" + reason)));
+    return { ok: ok, comps: 4, ratio: ratio, borderRatio: borderRatio, reason: reason };
+  } catch (e) {
+    diag("decomp alpha: 读取像素失败 " + ((e && e.message) || String(e)));
+    return null;
+  }
+}
+
 /*
  * （备用：v3 不再合并图层，此函数暂无调用点）
  * 合并后的元素层会丢掉蒙版（mergeLayers 把蒙版烘焙进像素）。这里按结果层的

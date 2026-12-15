@@ -62,7 +62,7 @@ stub.textContent = [
 ].join("\n");
 w.document.body.appendChild(stub);
 
-["diag.js", "services.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js", "dev/bench.js", "dev/devmode.js"].forEach(function (f) {
+["diag.js", "services.js", "net.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js", "dev/bench.js", "dev/devmode.js"].forEach(function (f) {
   const s = w.document.createElement("script");
   s.textContent = fs.readFileSync(path.join(ROOT, "js", f), "utf8");
   w.document.body.appendChild(s);
@@ -110,8 +110,8 @@ function memEntry(pathArr) {
   d.getElementById("btnDevOpen").dispatchEvent(new w.Event("click"));
   d.getElementById("dwTabBench").dispatchEvent(new w.Event("click"));
   ck("入口：工作台已打开", !d.getElementById("devWorkbench").classList.contains("hidden"), "");
-  await waitFor(() => d.querySelectorAll("#dwRetestModels input[type=checkbox]").length === 17, 3000, "复测模型列表");
-  ck("基准：模型复测列表渲染 17 项", d.querySelectorAll("#dwRetestModels input[type=checkbox]").length === 17,
+  await waitFor(() => d.querySelectorAll("#dwRetestModels input[type=checkbox]").length === 18, 3000, "复测模型列表");
+  ck("基准：模型复测列表渲染 18 项", d.querySelectorAll("#dwRetestModels input[type=checkbox]").length === 18,
     String(d.querySelectorAll("#dwRetestModels input[type=checkbox]").length));
   const checkedIds = Array.prototype.map.call(
     d.querySelectorAll("#dwRetestModels input[type=checkbox]:checked"), (c) => c.value);

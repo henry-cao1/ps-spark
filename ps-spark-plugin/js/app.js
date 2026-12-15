@@ -73,7 +73,7 @@ function switchTab(name) {
   document.querySelectorAll(".tab").forEach((el) => {
     el.classList.toggle("active", el.dataset.tab === name);
   });
-  ["gen", "edit", "decomp", "history"].forEach((t) => {
+  ["gen", "edit", "decomp", "batch", "history"].forEach((t) => {
     const v = $("view-" + t);
     if (v) v.classList.toggle("hidden", t !== name);
   });
@@ -89,6 +89,7 @@ function switchTab(name) {
   UI.remeasureTextareas(h); /* 由隐藏变可见：把文本域高度从估算精修为实测 */
   if (name === "history") renderHistoryView();
   if (name === "decomp") renderDecompView();
+  if (name === "batch" && typeof renderBatchView === "function") renderBatchView();
   syncScrollGutter();
   if (typeof i18nFlush === "function") i18nFlush();
   diag("tab -> " + name);
@@ -1589,7 +1590,8 @@ function bindSettingsEvents() {
 
   /* 本地 ComfyUI：表单失焦即保存；预设增删与导入导出单独按钮 */
   const comfyField = function () { return function () { saveComfyFromForm(); }; };
-  ["comfyName", "comfyUrl", "comfyWorkflow", "comfyPromptNode", "comfySteps", "comfyCfg", "comfyDenoise"].forEach(function (id) {
+  /* comfyUrlExtra 也必须监听：只改「其他机器地址」而不碰主地址时，原来不会保存 */
+  ["comfyName", "comfyUrl", "comfyUrlExtra", "comfyWorkflow", "comfyPromptNode", "comfySteps", "comfyCfg", "comfyDenoise"].forEach(function (id) {
     if ($(id)) $(id).addEventListener("change", comfyField());
   });
   if ($("btnTestComfy")) $("btnTestComfy").addEventListener("click", testComfyConnection);
@@ -3824,13 +3826,15 @@ function renderDecompView() {
   });
   mrow.setAttribute("data-model-use", "decomp");
   mcard.appendChild(mrow);
-  /* 拆图对「指令遵循」要求很高：必须严格保留位置 + 背景刷成纯品红。
-   * nano 系列偏创意、常重新构图，用它会得到"整幅背景"的元素层。 */
+  /* 拆图对「指令遵循」要求很高：旧 nano 偏创意、常重新构图，用它会得到"整幅背景"的元素层。
+   * nano-banana-3 起支持原生分层/透明度，不再提示。 */
   try {
-    if (typeof isNanoModel === "function" && isNanoModel(resolveModel("decomp"))) {
+    const dm = resolveModel("decomp");
+    if (typeof isNanoModel === "function" && isNanoModel(dm) &&
+        !(typeof isLayeredModel === "function" && isLayeredModel(dm))) {
       mcard.appendChild(el("div", "dim-note warn-note",
         "拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——" +
-        "建议改用 gpt-image-2 / 2.5 系列。"));
+        "建议改用 nano-banana-3（支持分图层）或 gpt-image-2 / 2.5 系列。"));
     }
   } catch (eNano) { /* 模型判断失败不影响面板 */ }
   host.appendChild(mcard);
@@ -4359,6 +4363,15 @@ function renderDecompStep3(host) {
 /* 纯色底颜色：洋红在自然画面里几乎不会出现，抠色误伤最小（绿幕容易被植物/草地撞） */
 const DECOMP_KEY_COLOR = "#FF00FF";
 
+/* 拆图元素层是否走「透明通道直落」（不抠色）：
+ * 模型本身支持透明输出（当前为 nano-banana-3，实测能返回带真 alpha 的 PNG）。
+ * 走这条时提示词要求透明背景 PNG，落图后保留模型原生 alpha——再按洋红抠色反而会在
+ * 轮廓边缘留下一圈底色毛边（用户实测截图）。gpt-image-2 / 2.5 虽声明 background:transparent，
+ * 但经网关实测常回白底 / 半透明彩雾，仍保留「纯洋红底 + 抠色」。 */
+function decompUsesNativeAlpha(mdl) {
+  return (typeof isLayeredModel === "function") && isLayeredModel(mdl);
+}
+
 function buildDecompLayerPrompt(L, useColorKey) {
   const name = L.name;
   /* 纯色底是拆图整条链路的命门：魔棒点四角必须能选中一大片。
@@ -4369,7 +4382,9 @@ function buildDecompLayerPrompt(L, useColorKey) {
        "从四角到每一条边都是同一种平的色块，没有渐变、没有光照、没有阴影、没有纹理、没有噪点、也没有其它物体；" +
        "不要画场景、地面、桌面或天空，背景只是色块、不是画面内容。" +
        "除「" + name + "」以外的每一个像素都必须是这个纯品红；不要画棋盘格、不要画格子、不要加边框。")
-    : ("除「" + name + "」以外，画面其余部分必须完全透明（真 Alpha 通道，输出透明背景 PNG）。");
+    : ("背景必须是完全透明的真 Alpha 通道（输出透明背景 PNG，不是白底/黑底/棋盘格/洋红底）：" +
+       "除「" + name + "」以外的每一个像素 alpha 都必须为 0，透明区域不要铺任何底色、光晕、阴影或投影；" +
+       "元素边缘保持自然抗锯齿，不要描边、不要外发光、不要留半透明杂色边。");
   return "任务：从输入图里只提取「" + name + "」这一个元素，输出一张只包含它的图。\n" +
     "元素特征（用于定位，照此识别，不要重新设计）：" + L.prompt + "\n" +
     "硬性要求：\n" +
@@ -4379,7 +4394,8 @@ function buildDecompLayerPrompt(L, useColorKey) {
     "4) " + tail + "\n" +
     "5) 输出画幅与输入图像完全一致：同尺寸、同比例、同构图，不要裁剪、不要加边或留白。\n" +
     "6) 色调锁死：不得调整白平衡、色温、亮度、对比度、饱和度，不得添加滤镜、HDR、锐化；该元素区域的颜色必须与原图对应区域一致。\n" +
-    "7) 如果画面中确实找不到「" + name + "」，就输出一张纯色底图，不要虚构其它内容。";
+    "7) 如果画面中确实找不到「" + name + "」，就输出" +
+    (useColorKey ? "一张纯色底图" : "一张全透明的空白图（保留画布尺寸）") + "，不要虚构其它内容。";
 }
 
 /* 编辑类（抠图 / 修复 / 上色 / 局部重绘…）的输出尺寸：
@@ -4516,7 +4532,7 @@ async function startDecomp() {
   diag("=== decomp start: " + layers.length + " layers ===");
   const srcDoc = app.activeDocument;
   const W = Math.round(srcDoc.width), H = Math.round(srcDoc.height);
-  let okN = 0, errN = 0, probeFailN = 0;
+  let okN = 0, errN = 0, probeFailN = 0, alphaFailN = 0;
   try {
     /* 1) 导出原图（全画布，可见内容）；entry 保留，后面放入目标文档作参考底层
      *    排除本插件落过的结果层：重复拆图时不该把上一次的分层结果当原图 */
@@ -4591,20 +4607,26 @@ async function startDecomp() {
       const tL = Date.now();
       try {
         const mdlDc = resolveModel("decomp");
-        /* 元素层一律用「纯洋红底 + 抠色」：即便是声明支持透明通道的模型，
-         * 经网关后也经常返回白底 / 半透明彩雾（实测），直接贴上去就是一层脏底色。
-         * 纯色底是唯一能稳定判断「哪块属于元素」的输出方式。 */
-        const keyMode = !isBg(L);
+        /* 两条路：
+         *  - 模型支持透明输出（nano-banana-3）：要求透明背景 PNG，落图直接保留原生 alpha（不抠色）；
+         *  - 其它模型：走「纯洋红底 + 抠色」（经网关常回白底 / 半透明彩雾，纯色底最稳）。 */
+        const nativeAlpha = !isBg(L) && decompUsesNativeAlpha(mdlDc);
+        const keyMode = !isBg(L) && !nativeAlpha;
         const prompt = isBg(L) ? buildDecompBgPrompt(itemNames, L) : buildDecompLayerPrompt(L, keyMode);
         const wantSize = decompPickSize(W, H, mdlDc, isBg(L));
         diag("decomp req " + (i + 1) + "/" + layers.length + " [" + L.name + (isBg(L) ? " · 背景" : "") + "]" +
-          (keyMode ? " · 纯色底" : "") + " · size=" + wantSize);
+          (keyMode ? " · 纯色底" : "") + (nativeAlpha ? " · 透明通道" : "") + " · size=" + wantSize);
         let r;
         if (isNanoModel(mdlDc)) {
           /* nano 系列：统一端点；aspectRatio 取与画布最接近的比例，逐层归位才准确 */
-          if (i === 0) log("提示：拆图元素层统一按「纯洋红底 + 抠色」处理，与模型是否支持透明通道无关");
-          diag("路由：统一端点 /v1/api/generate（拆图并发）aspect=" + wantSize);
-          r = await callUnifiedGenerate(buildUnifiedPayload(mdlDc, prompt, [base], { params: {} }, wantSize));
+          if (i === 0) {
+            if (nativeAlpha) log("提示：拆图元素层按「透明背景 PNG」直落（nano-banana-3 支持透明通道，不抠色）");
+            else log("提示：拆图元素层统一按「纯洋红底 + 抠色」处理，与模型是否支持透明通道无关");
+          }
+          diag("路由：统一端点 /v1/api/generate（拆图并发）aspect=" + wantSize +
+            (nativeAlpha ? " background=transparent" : ""));
+          const upSnap = { params: nativeAlpha ? { transparent: true } : {} };
+          r = await callUnifiedGenerate(buildUnifiedPayload(mdlDc, prompt, [base], upSnap, wantSize));
         } else {
           /* 只发模型支持的尺寸（自定义像素值会被网关改写，输出比例一变，蒙版就错位） */
           const payload = {
@@ -4717,13 +4739,16 @@ async function startDecomp() {
       renderDecompView();
       try {
         const mdlW = resolveModel("decomp");
-        const keyModeW = !isBg(L);
+        const nativeAlphaW = !isBg(L) && decompUsesNativeAlpha(mdlW);
+        const keyModeW = !isBg(L) && !nativeAlphaW;
         const prompt = isBg(L) ? buildDecompBgPrompt(itemNames, L) : buildDecompLayerPrompt(L, keyModeW);
         const layerName = isBg(L) ? "拆图 · 背景" : ("拆图 · " + L.name);
         let entry = null;
         let rebuilt = false;
         let keyed = false;
         let keyProbeFailed = false;
+        let alphaUsed = false;
+        let alphaProbeFailed = false;
         /* 元素是否被「对回原图位置」（模型常把元素放大居中重画，不对位就会变成"最大摆放"） */
         let alignNote = "";
         /* 这一层最终留在画布上的图层 id：归档时用它取缩略图（重建会换层，不能事后靠 activeLayers 查） */
@@ -4777,6 +4802,23 @@ async function startDecomp() {
                 keyRgb: (probe && probe.rgb) || null
               });
             }
+          } else if (nativeAlphaW) {
+            /* 透明通道直落：模型自己返回带 alpha 的 PNG，图层已带原生透明，
+             * 不再抠色（抠色会把轮廓边缘的像素再削一圈，留下底色毛边）。
+             * 只探测 alpha 是否可用（不改像素）：可用 → 直接作为元素轮廓进入对位/原图重建；
+             * 不可用（模型没照做，回了白底不透明图）→ 明确提示，保留生成层不破坏画面。 */
+            const ap = await decompProbeAlpha(outId, genId);
+            if (ap && ap.ok) {
+              alphaUsed = true;
+              keyed = true;
+              diag("decomp: 透明底直落（不透明 " + (Math.round(ap.ratio * 1000) / 10) + "%，外圈不透明 " +
+                Math.round(ap.borderRatio * 100) + "%）→ 跳过抠色，保留原生 alpha");
+            } else {
+              alphaProbeFailed = true;
+              alphaFailN++;
+              diag("decomp: 未检测到可用透明通道（" + (ap ? ap.reason : "读取失败") +
+                "）→ 跳过抠色，保留模型整幅输出");
+            }
           }
           /* 元素层：用「模型给的透明通道 + 原图像素」重建，彻底消除生成模型的色调/光照偏移。
            * 失败时自动保留生成层（rebuilt=false），不影响主流程。 */
@@ -4816,7 +4858,9 @@ async function startDecomp() {
           (keyModeW
             ? (keyed ? " · 纯色底抠图"
               : (keyProbeFailed ? " · 模型未给纯色底" : " · 抠色失败"))
-            : "") +
+            : (nativeAlphaW
+              ? (alphaUsed ? " · 透明底直落" : (alphaProbeFailed ? " · 模型未给透明底" : ""))
+              : "")) +
           /* 说清楚这层到底是什么：抠色没成功时留下的是「整幅生成图」，
            * 它会盖住原图、看起来像「贴在最大尺寸上」——不是定位算法的问题。 */
           (isBg(L) ? "" : (rebuilt ? " · 原图色彩" : (keyed ? " · 模型颜色" : " · 整幅保留（未抠出）")));
@@ -4865,6 +4909,13 @@ async function startDecomp() {
         "这些层保留的是整幅生成图（没有蒙版）。建议把拆图模型换成 gpt-image-2 / 2.5 后重试。";
       log(tip, "err");
       diag("decomp: probe failed " + probeFailN + " layer(s)");
+    }
+    /* 透明通道模式（nano-banana-3）没拿到透明底：模型返回了不透明图 */
+    if (alphaFailN > 0) {
+      const tip = "⚠ " + alphaFailN + " 层没返回透明底 PNG（模型给了不透明图，没有可用 alpha）：" +
+        "这些层保留的是整幅生成图（没有蒙版）。可重试一次；仍不行可改回支持纯色底抠色的模型。";
+      log(tip, "err");
+      diag("decomp: alpha probe failed " + alphaFailN + " layer(s)");
     }
 
     /* 服务端限流导致整层失败：说清楚是「对方忙」而不是本地出错，
@@ -5796,6 +5847,11 @@ function updateBrandTip() {
   setTimeout(syncScrollGutter, 300); /* 字体/布局稳定后再校准一次 */
   startContextPoll();
   nlBindEvents();
+  /* 自检 / 批量脚本在 app.js 之后加载，等它们就绪再绑定 */
+  setTimeout(function () {
+    try { if (typeof scBindEvents === "function") scBindEvents(); } catch (eB) { diag("selfcheck bind warn: " + ((eB && eB.message) || eB)); }
+    try { if (typeof scMaybeAuto === "function") scMaybeAuto(); } catch (eC) { diag("selfcheck auto warn: " + ((eC && eC.message) || eC)); }
+  }, 800);
 
   if (!IS_UXP) {
     updateStatus("浏览器预览模式");

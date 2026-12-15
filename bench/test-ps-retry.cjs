@@ -63,7 +63,7 @@ w.require = function (m) {
   throw new Error("unknown module " + m);
 };
 
-["diag.js", "services.js", "api.js", "ps.js"].forEach(function (f) {
+["diag.js", "services.js", "net.js", "api.js", "ps.js"].forEach(function (f) {
   const s = w.document.createElement("script");
   s.textContent = fs.readFileSync(path.join(ROOT, "js", f), "utf8");
   w.document.body.appendChild(s);
@@ -212,6 +212,42 @@ const UNAVAIL_FEATHER = 'ERR:命令"羽化"当前不可用';
   psMock.imaging.getPixels = async function () { throw new Error("no imaging"); };
   probe = await w.eval("decompProbeKeyBg(1, 11)");
   ck("拆图探测：读像素失败 → 返回 null（按原逻辑继续）", probe === null, String(probe));
+
+  /* ---- 9b) 拆图透明通道探测（支持透明输出的模型直落 PNG，不抠色） ---- */
+  const mkAlpha = function (mode) {
+    const arr = new Uint8Array(PN * PN * 4);
+    for (let y = 0; y < PN; y++) {
+      for (let x = 0; x < PN; x++) {
+        const i = (y * PN + x) * 4;
+        arr[i] = 200; arr[i + 1] = 120; arr[i + 2] = 40;
+        if (mode === "opaque") arr[i + 3] = 255;
+        else {
+          const inCenter = (x >= 40 && x < 88 && y >= 40 && y < 88);
+          arr[i + 3] = inCenter ? 255 : 0;
+        }
+      }
+    }
+    return arr;
+  };
+  probeData = mkAlpha("alpha");
+  psMock.imaging.getPixels = async function () { return { getData: async function () { return probeData; } }; };
+  let ap = await w.eval("decompProbeAlpha(1, 11)");
+  ck("拆图透明：透明底 + 中间元素 → ok 且外圈透明",
+    ap && ap.ok === true && ap.comps === 4 && ap.borderRatio < 0.05, JSON.stringify(ap));
+
+  probeData = mkAlpha("opaque");
+  ap = await w.eval("decompProbeAlpha(1, 11)");
+  ck("拆图透明：整幅不透明（模型给白底）→ ok=false opaque-bg",
+    ap && ap.ok === false && ap.reason === "opaque-bg", JSON.stringify(ap));
+
+  probeData = new Uint8Array(PN * PN * 3);
+  ap = await w.eval("decompProbeAlpha(1, 11)");
+  ck("拆图透明：3 通道（图层无 alpha）→ ok=false no-alpha",
+    ap && ap.ok === false && ap.comps === 3 && ap.reason === "no-alpha", JSON.stringify(ap));
+
+  psMock.imaging.getPixels = async function () { throw new Error("no imaging"); };
+  ap = await w.eval("decompProbeAlpha(1, 11)");
+  ck("拆图透明：读像素失败 → 返回 null（不阻塞写入）", ap === null, String(ap));
 
   /* ---- 11) 主源导出：排除「输入污染层」 ---- */
   const mkDoc = function (layers, activeIds) {

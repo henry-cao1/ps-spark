@@ -155,7 +155,10 @@
   }
   .overlay-head .t { font-weight: 600; }
   .overlay-body { flex: 1; min-height: 0; overflow-y: scroll; padding: 10px var(--pad); position: relative; }
-  fieldset { border: 1px solid var(--border); border-radius: var(--r); padding: 8px; margin-bottom: 10px; }
+  /* min-width:0 必须显式声明：fieldset 默认 min-inline-size:min-content，
+     窄面板里会被长文本撑宽并溢出，导致说明文字右侧被裁掉 */
+  fieldset { border: 1px solid var(--border); border-radius: var(--r); padding: 8px; margin-bottom: 10px; min-width: 0; }
+  fieldset > .sec-body, fieldset > * { max-width: 100%; }
   legend { color: var(--dim); font-size: 12px; padding: 0 4px; }
   .dim-note { color: var(--dim); font-size: 11px; line-height: 1.5; white-space: normal; word-break: break-word; }
   .warn-note { color: var(--warn, #e8a33d); }
@@ -196,6 +199,49 @@
   .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .card { border: 1px solid var(--border); border-radius: var(--r); padding: var(--pad); margin-top: var(--pad); }
   .card-title { font-size: 12px; color: var(--dim); margin-bottom: 6px; }
+  /* ===== 批量 ===== */
+  .bt-field { margin-top: 8px; }
+  .bt-field > label { margin-top: 0; }
+  .bt-item { display: flex; align-items: flex-start; padding: 5px 0; border-top: 1px dashed var(--border); }
+  .bt-item:first-child { border-top: none; }
+  .bt-index { color: var(--dim); font-size: 11px; width: 30px; flex: none; }
+  .bt-main { flex: 1 1 auto; min-width: 0; }
+  .bt-name { font-size: 11px; color: var(--text); word-break: break-all; }
+  .bt-sub { font-size: 11px; color: var(--dim); word-break: break-all; }
+  .bt-sub.err { color: var(--err); }
+  .bt-state { font-size: 11px; color: var(--dim); width: 46px; text-align: right; flex: none; }
+  .bt-item.run .bt-state { color: #ffb74d; }
+  .bt-item.ok .bt-state { color: var(--ok); }
+  .bt-item.err .bt-state { color: var(--err); }
+  .bt-bar { height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .bt-bar-fill { height: 100%; background: var(--accent); width: 0; }
+  .bt-results { margin-top: 6px; }
+  /* ===== 自检 ===== */
+  #selfcheckOverlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--bg); z-index: 25;
+    display: flex; flex-direction: column;
+  }
+  body.selfcheck-open #topbar,
+  body.selfcheck-open #main,
+  body.selfcheck-open #bottom { visibility: hidden; }
+  .sc-row { display: flex; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--border); }
+  .sc-row:first-child { border-top: none; }
+  .sc-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); margin: 5px 8px 0 0; flex: none; }
+  .sc-row.ok .sc-dot { background: var(--ok); }
+  .sc-row.warn .sc-dot { background: #ffb74d; }
+  .sc-row.fail .sc-dot { background: var(--err); }
+  .sc-main { flex: 1 1 auto; min-width: 0; }
+  .sc-head { display: flex; align-items: center; }
+  .sc-label { font-size: 12px; color: var(--text); }
+  .sc-badge { font-size: 10px; color: var(--dim); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; margin-left: 6px; }
+  .sc-row.ok .sc-badge { color: var(--ok); border-color: var(--ok); }
+  .sc-row.warn .sc-badge { color: #ffb74d; border-color: #ffb74d; }
+  .sc-row.fail .sc-badge { color: var(--err); border-color: var(--err); }
+  .sc-detail { font-size: 11px; color: var(--dim); line-height: 1.5; margin-top: 2px; word-break: break-word; }
+  .sc-fix { flex: none; margin-left: 6px; font-size: 11px; padding: 3px 8px; border-radius: var(--r); border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+  .sc-fix-note { border: none; color: var(--dim); background: transparent; }
+  .sc-empty { color: var(--dim); font-size: 11px; padding: 10px 0; }
   .slot-row { display: flex; align-items: center; padding: 4px 0; }
   .slot-row > * + * { margin-left: 8px; }
   .slot-role { width: 48px; flex: none; color: var(--dim); font-size: 11px; }
@@ -576,6 +622,7 @@
   <div class="tab active" data-tab="gen">生成</div>
   <div class="tab" data-tab="edit">编辑</div>
   <div class="tab" data-tab="decomp">拆图</div>
+  <div class="tab" data-tab="batch">批量</div>
   <div class="tab" data-tab="history">历史</div>
   <div class="tab" id="btnSettings" role="button" title="设置（唯一配置入口）">⚙</div>
 </header>
@@ -619,6 +666,9 @@
     </div>
     <div id="dcHost"></div>
   </section>
+  <section class="view hidden" id="view-batch">
+    <div id="batchHost"></div>
+  </section>
   <section class="view hidden" id="view-history">
     <div class="chips" id="historyChips"></div>
     <div class="prow" id="historyFilterRow"></div>
@@ -644,12 +694,32 @@
   <div class="hidden" id="log"></div>
 </div>
 
+<div class="hidden" id="selfcheckOverlay">
+  <div class="overlay-head">
+    <button id="btnScClose">‹ 关闭</button>
+    <span class="t">环境自检</span>
+  </div>
+  <div class="overlay-body" id="scBody">
+    <div class="dim-note">装好后先跑一遍：PS 版本、API Key、文本服务、本地 ComfyUI、历史目录。失败项右侧有直达设置的按钮；全部只读探测，不会产生生成费用。</div>
+    <div id="scList"></div>
+    <div class="status-line" id="scSummary"></div>
+    <div class="btnRow">
+      <button id="btnScRerun" class="secondary">重新检测</button>
+      <button id="btnScDiag" class="secondary">复制诊断</button>
+    </div>
+    <div class="dim-note">「复制诊断」导出的是版本、配置摘要和最近日志，Key 已隐藏、路径里的用户名已替换，可直接发给 psspark-feedback@hotmail.com。</div>
+  </div>
+</div>
+
 <div class="hidden" id="settingsOverlay">
   <div class="overlay-head">
     <button id="btnSettingsBack">‹ 返回</button>
     <span class="t">设置</span>
   </div>
   <div class="overlay-body" id="settingsBody">
+    <div class="btnRow" id="scEntryRow">
+      <button id="btnSelfCheck" class="secondary" title="检查 PS 版本、API Key、文本服务、本地 ComfyUI 与历史目录">环境自检</button>
+    </div>
     <fieldset id="secLang">
       <legend>语言 / Language</legend>
       <label>界面语言 / Interface language</label>
@@ -877,12 +947,15 @@
 <script src="js/diag.js"></script>
 <script src="js/services.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/net.js"></script>
 <script src="js/api.js"></script>
 <script src="js/ps.js"></script>
 <script src="js/registry.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/store.js"></script>
 <script src="js/app.js"></script>
+<script src="js/selfcheck.js"></script>
+<script src="js/batch.js"></script>
 <!-- DEV:BEGIN -->
 <script src="js/dev/bench.js"></script>
 <script src="js/dev/devmode.js"></script>

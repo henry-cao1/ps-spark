@@ -498,6 +498,7 @@ I18N.dict.en = {
   "1K · 含极端比例": "1K · extreme ratios",
   "2K · 含极端比例": "2K · extreme ratios",
   "4K · 含极端比例": "4K · extreme ratios",
+  "最新 · 可分层/透明 · 1–4K": "latest · native layers · 1–4K",
   "支持看图 · 兼容层": "vision · compatibility layer",
   "V4.1 · 支持看图": "V4.1 · vision",
   "深度推理 · 纯文本": "deep reasoning · text only",
@@ -643,8 +644,8 @@ I18N.dict.en = {
     "Split a finished image into editable layers (analyze → blueprint → extract layer by layer)",
   "浏览器预览无法执行拆图，请在 Photoshop 面板中运行":
     "Splitting cannot run in the browser preview — open the panel inside Photoshop",
-  "建议改用 gpt-image-2 / 2.5 系列。":
-    "Switching to the gpt-image-2 / 2.5 series is recommended.",
+  "建议改用 nano-banana-3（支持分图层）或 gpt-image-2 / 2.5 系列。":
+    "Switching to nano-banana-3 (native layers) or the gpt-image-2 / 2.5 series is recommended.",
   "拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——":
     "Splitting needs a model that follows \u201cflat magenta backdrop + unchanged position\u201d strictly. Nano models tend to recompose the scene, so keying often fails —",
   "张候选 —— 请在结果卡中选择一张插入（其余已存入历史）":
@@ -679,8 +680,66 @@ I18N.dict.en = {
   "（此功能固定开启）": " (always on for this feature)",
 
   /* ===== 拆图：模型能力提示 ===== */
-  "拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——建议改用 gpt-image-2 / 2.5 系列。":
-    "Splitting needs a model that follows \u201cflat magenta backdrop + unchanged position\u201d strictly. Nano models tend to recompose the scene, so keying often fails — gpt-image-2 / 2.5 is recommended."
+  "拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——建议改用 nano-banana-3（支持分图层）或 gpt-image-2 / 2.5 系列。":
+    "Splitting needs a model that follows \u201cflat magenta backdrop + unchanged position\u201d strictly. Nano models tend to recompose the scene, so keying often fails — nano-banana-3 (native layers) or gpt-image-2 / 2.5 is recommended.",
+
+  /* ===== 自检向导 ===== */
+  "批量": "Batch",
+  "环境自检": "Environment check",
+  "装好后先跑一遍：PS 版本、API Key、文本服务、本地 ComfyUI、历史目录。失败项右侧有直达设置的按钮；全部只读探测，不会产生生成费用。":
+    "Run this once after installing: Photoshop version, API key, text service, local ComfyUI, history folder. Failing rows have a button that jumps to the right setting; all checks are read-only and never bill a generation.",
+  "‹ 关闭": "‹ Close",
+  "检查 PS 版本、API Key、文本服务、本地 ComfyUI 与历史目录": "Check the Photoshop version, API key, text service, local ComfyUI and history folder",
+  "重新检测": "Run checks again",
+  "复制诊断": "Copy diagnostics",
+  "「复制诊断」导出的是版本、配置摘要和最近日志，Key 已隐藏、路径里的用户名已替换，可直接发给 psspark-feedback@hotmail.com。":
+    "“Copy diagnostics” exports the version, a config summary and recent log lines. Keys are masked and usernames in paths are replaced, so it is safe to send to psspark-feedback@hotmail.com.",
+  "Photoshop 版本": "Photoshop version",
+  "图像服务 API Key": "Image service API key",
+  "文本服务（可选）": "Text service (optional)",
+  "本地 ComfyUI（可选）": "Local ComfyUI (optional)",
+  "历史目录": "History folder",
+  "通过": "Pass",
+  "注意": "Notice",
+  "失败": "Failed",
+  "可忽略": "Optional",
+  "检测中…": "Checking…",
+  "检测中…（网络项可能需要几秒）": "Checking… (network items may take a few seconds)",
+  "点「重新检测」开始": "Click “Run checks again” to start",
+  "去填写": "Set key",
+  "去设置": "Open settings",
+  "去配置": "Configure",
+  "去检查": "Check",
+  "去适配": "Adapt",
+  "去处理": "Fix",
+  "需升级 Photoshop": "Upgrade Photoshop",
+
+  /* ===== 批量 ===== */
+  "1 · 选择输入": "1 · Source",
+  "2 · 任务": "2 · Job",
+  "3 · 输出": "3 · Output",
+  "文件夹": "Folder",
+  "CSV 清单": "CSV list",
+  "选择源文件夹…": "Choose source folder…",
+  "重新选择文件夹…": "Choose another folder…",
+  "选择 CSV 文件…": "Choose CSV…",
+  "重新选择 CSV…": "Choose another CSV…",
+  "选择输出目录…": "Choose output folder…",
+  "重新选择输出目录…": "Choose another output folder…",
+  "功能": "Tool",
+  "提示词模板": "Prompt template",
+  "格式": "Format",
+  "命名模板": "Name template",
+  "预览任务": "Preview jobs",
+  "开始批量": "Start batch",
+  "取消批量": "Cancel batch",
+  "等待": "Waiting",
+  "运行中": "Running",
+  "完成": "Done",
+  "跳过": "Skipped",
+  "生成 CSV 模板…": "Save CSV template…",
+  "只保留画面中的主体（人物／商品／物体），完整移除背景并输出透明背景图像；主体边缘干净自然（发丝等细节保留），不要改变主体的颜色、质感与细节；背景区域必须完全透明。":
+    "Keep only the subject (person / product / object), remove the background completely and output a transparent image; edges must be clean and natural (hair details preserved); do not change the subject's colour, texture or details; the background must be fully transparent."
 };
 
 /* 组合型文案：正则 → 英文（$1… 为捕获组） */

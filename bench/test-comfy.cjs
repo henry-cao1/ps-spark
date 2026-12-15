@@ -44,7 +44,7 @@ stub.textContent = [
 ].join("\n");
 w.document.body.appendChild(stub);
 
-["diag.js", "services.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js"].forEach(function (f) {
+["diag.js", "services.js", "net.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js"].forEach(function (f) {
   const s = w.document.createElement("script");
   s.textContent = fs.readFileSync(path.join(ROOT, "js", f), "utf8");
   w.document.body.appendChild(s);
@@ -322,6 +322,16 @@ w.document.body.appendChild(stub);
   const pAl = w.eval('buildDecompLayerPrompt({ name: "树", prompt: "绿色树冠" }, false)');
   ck("透明：纯色底提示词要求洋红底", pKey.indexOf("#FF00FF") >= 0 && pKey.indexOf("不要画棋盘") >= 0, "");
   ck("透明：真透明提示词仍要求 alpha", pAl.indexOf("Alpha") >= 0 && pAl.indexOf("#FF00FF") < 0, "");
+  ck("透明：真透明提示词要求透明背景 PNG、找不到时给全透明图",
+    pAl.indexOf("透明背景 PNG") >= 0 && pAl.indexOf("全透明的空白图") >= 0 &&
+    pKey.indexOf("全透明的空白图") < 0 && pAl.indexOf("纯色底图") < 0, "");
+  ck("透明：nano-banana-3 走透明直落（不抠色），gpt-image/其它 nano 保持纯色底",
+    w.eval('decompUsesNativeAlpha("nano-banana-3")') === true &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2.5")') === false &&
+    w.eval('decompUsesNativeAlpha("gpt-image-2.6")') === false &&
+    w.eval('decompUsesNativeAlpha("nano-banana-pro")') === false, "");
+  ck("透明：nano-banana-3 标记为原生透明模型",
+    w.eval('modelAlphaSupport("nano-banana-3")') === "native", w.eval('modelAlphaSupport("nano-banana-3")'));
 
   w.setGenModelOverride("");
   /* 10) 内置模板：新机器一键建预设，重复添加不重复 */

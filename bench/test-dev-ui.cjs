@@ -40,7 +40,7 @@ w.document.body.appendChild(stub);
 /* 源码默认语言已改为 en；本套件的文案断言以中文为基线，在加载脚本前固定 zh */
 w.localStorage.setItem("psspark.lang", "zh");
 
-["brand.js", "diag.js", "services.js", "i18n.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js", "dev/bench.js", "dev/devmode.js"].forEach(function (f) {
+["brand.js", "diag.js", "services.js", "i18n.js", "net.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js", "dev/bench.js", "dev/devmode.js"].forEach(function (f) {
   const s = w.document.createElement("script");
   s.textContent = fs.readFileSync(path.join(ROOT, "js", f), "utf8");
   w.document.body.appendChild(s);
@@ -233,7 +233,7 @@ setTimeout(function () {
     return Array.prototype.map.call(d.querySelectorAll("#topbar .tab[data-tab]"), function (x) { return x.textContent; }).join(",");
   };
   w.eval("i18nSetLang('zh'); i18nSetLang('en')");
-  ck("i18n：切英文后顶栏变为英文", tabs() === "Generate,Edit,Split,History", tabs());
+  ck("i18n：切英文后顶栏变为英文", tabs() === "Generate,Edit,Split,Batch,History", tabs());
   ck("i18n：设置页标题翻译", d.querySelector("#settingsOverlay .t").textContent === "Settings",
     d.querySelector("#settingsOverlay .t").textContent);
   ck("i18n：placeholder 被翻译", d.getElementById("apiKey").getAttribute("placeholder").indexOf("saved locally") >= 0,
@@ -287,7 +287,7 @@ setTimeout(function () {
   ck("i18n：原位合成面板无残留中文", zhIn("#editHost").length === 0, zhIn("#editHost").slice(0, 3).join(" | "));
   w.eval("App.tab='gen';App.genInstance='text2img';renderGenView();");
   w.eval("i18nSetLang('zh')");
-  ck("i18n：切回中文可还原", tabs() === "生成,编辑,拆图,历史" &&
+  ck("i18n：切回中文可还原", tabs() === "生成,编辑,拆图,批量,历史" &&
     d.getElementById("apiKey").getAttribute("placeholder").indexOf("填写后自动保存") >= 0, tabs());
   w.eval("App.tab='edit';App.editGroup='redraw';App.editInstance='local_redraw';renderEditView();");
   const zhRun = d.querySelector("#editHost .run-btn");

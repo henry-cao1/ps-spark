@@ -27,7 +27,8 @@ function abortAllRequests() {
   } catch (e) { /* ignore */ }
 }
 
-function xhrRequest({ method, url, headers = {}, body = null, responseType = "text", timeout = 300000 }) {
+/* 纯 XHR：负责取消、超时、responseType，不做任何 URL 改写 */
+function rawXHR({ method, url, headers = {}, body = null, responseType = "text", timeout = 300000 }) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     currentXHR = xhr;
@@ -50,6 +51,15 @@ function xhrRequest({ method, url, headers = {}, body = null, responseType = "te
     } catch (e) { /* ignore */ }
     xhr.send(body);
   });
+}
+
+/* ── 网络策略：委托给 net.js ─────────────────────────
+   net.js 负责「直连 / 代理」的选择与错误分类，
+   api.js 只负责 XHR 实现（取消、超时、responseType）。
+   ─────────────────────────────────────────────────── */
+
+function xhrRequest(opts) {
+  return NET.request(opts);
 }
 
 /* 手动构造 multipart/form-data（UXP 部分版本无 FormData） */
@@ -80,7 +90,27 @@ async function callApi(path, payload, isMultipart) {
   const url = getBaseUrl() + path;
   let body, headers = { "Authorization": "Bearer " + key };
   if (isMultipart) {
-    const mp = buildMultipart(payload);
+    /* 关键：/v1/images/edits 的 image / mask 是 **文件字段**（multipart file），
+       不是 data URI 字符串。早期实现把 data URI 直接字符串化塞进去，
+       服务端解析 multipart 时拿到的不是文件 → HTTP 400 "Parameter data type error"。
+       这里把 data URI 解成字节，走 buildBinaryMultipart（带 filename + Content-Type）。 */
+    const textFields = {};
+    const files = [];
+    Object.keys(payload || {}).forEach(function (k) {
+      const v = payload[k];
+      if (typeof v === "string" && v.indexOf("data:") === 0) {
+        const m = /^data:([^;]+);base64,(.*)$/.exec(v);
+        if (m) {
+          const mime = m[1];
+          const ext = mime.indexOf("png") >= 0 ? "png" : (mime.indexOf("webp") >= 0 ? "webp" : (mime.indexOf("gif") >= 0 ? "gif" : "jpg"));
+          files.push({ field: k, filename: k + "." + ext, type: mime, bytes: b64ToBytes(m[2]) });
+          diag("multipart 文件字段: " + k + " -> " + k + "." + ext + " (" + mime + ", " + Math.round(m[2].length / 1024) + "KB b64)");
+          return;
+        }
+      }
+      textFields[k] = v;
+    });
+    const mp = files.length ? buildBinaryMultipart(textFields, files) : buildMultipart(payload);
     body = mp.body;
     headers["Content-Type"] = mp.contentType;
   } else {
@@ -135,6 +165,19 @@ function sleepMs(ms) {
   return new Promise(function (r) { setTimeout(r, ms); });
 }
 
+/* results 可能有多条（nano-banana-3 分层出图时会一次返回多张）。
+   统一收集全部 url，调用方仍用 url 取第一张，逐层链路再消费 urls。 */
+function unifiedResultUrls(j) {
+  const out = [];
+  const list = (j && j.results) || [];
+  for (let i = 0; i < list.length; i++) {
+    const u = (list[i] && list[i].url) || "";
+    if (u) out.push(u);
+  }
+  if (!out.length && j && j.url) out.push(j.url);
+  return out;
+}
+
 async function callUnifiedGenerate(payload) {
   const key = await getApiKey();
   const base = getBaseUrl().replace(/\/+$/, "");
@@ -160,10 +203,10 @@ async function callUnifiedGenerate(payload) {
     throw new Error(json.error || json.msg || ("任务" + json.status));
   }
   /* 兼容同步返回（带 results 的形态） */
-  const direct = json.results && json.results[0] && json.results[0].url;
-  if (direct) {
-    diag("unified: 同步返回结果");
-    return { url: direct };
+  const direct = unifiedResultUrls(json);
+  if (direct.length) {
+    diag("unified: 同步返回结果 ×" + direct.length);
+    return { url: direct[0], urls: direct };
   }
   const id = json.id;
   if (!id) throw new Error(json.error || json.msg || "创建生成任务失败");
@@ -195,10 +238,11 @@ async function callUnifiedGenerate(payload) {
       continue;
     }
     if (j.status === "succeeded") {
-      const url = (j.results && j.results[0] && j.results[0].url) || j.url || "";
-      if (!url) throw new Error("任务成功但未返回图片 URL");
+      const urls = unifiedResultUrls(j);
+      if (!urls.length) throw new Error("任务成功但未返回图片 URL");
+      if (urls.length > 1) diag("unified: 返回 " + urls.length + " 张（分层/多结果）");
       diag("unified: succeeded，耗时 " + Math.round((Date.now() - t0) / 1000) + "s");
-      return { url: url };
+      return { url: urls[0], urls: urls };
     }
     if (j.status === "failed" || j.status === "violation") {
       throw new Error(j.error || j.failure_reason || j.msg || ("任务" + j.status));
@@ -1010,4 +1054,15 @@ async function fileToDataURI(entry) {
   /* MIME 按真实格式给：GIF 结果声明成 image/png 虽然多数浏览器会嗅探纠正，
    * 但 WebView 里「按声明解码」的分支会拿到静态首帧，动画就不动了。 */
   return "data:" + imageMimeOfName(file.name) + ";base64," + b64;
+}
+
+/* ── 网络模块初始化 ───────────────────────────────────
+   放在文件末尾：确保 rawXHR 与 diag 都已定义。
+   （曾因放在顶部 + 定义被误删导致 ReferenceError: rawXHR is not defined）
+   ─────────────────────────────────────────────────── */
+try {
+  NET.attach(rawXHR);
+  NET.setLogger(diag);
+} catch (e) {
+  try { console.error("[net] 初始化失败:", e && e.message); } catch (e2) { }
 }
