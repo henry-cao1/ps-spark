@@ -3946,7 +3946,13 @@ function renderDecompStep1(host) {
 }
 
 function dcGoManual() {
-  App.decomp.step = 2;
+  const d = App.decomp;
+  /* 手动进入蓝图时先放一条空的元素层：否则列表里只有「背景」一行，
+   * 用户把元素名称/描述填进背景层，实际发出去的却是背景补全请求（忽略用户指令）。 */
+  const hasEl = d.layers.some(function (L) { return !L.bg; });
+  if (!hasEl) d.layers.unshift({ name: "", prompt: "", checked: true });
+  dcEnsureBg();
+  d.step = 2;
   renderDecompView();
 }
 
@@ -4136,10 +4142,16 @@ function parseBlueprint(text) {
 function dcSelected() {
   return App.decomp.layers.filter(function (L) { return L.checked; });
 }
+function dcSelectedElements() {
+  return dcSelected().filter(function (L) { return !L.bg; });
+}
 function dcCountText() {
   const sel = dcSelected();
   const n = sel.length;
   const bgN = sel.filter(function (L) { return L.bg; }).length;
+  if (n > 0 && !dcSelectedElements().length) {
+    return "⚠ 只勾选了背景层：拆图请至少勾选 1 个元素层（背景层是可选底图，可取消勾选）";
+  }
   return "已选 " + n + " 层" + (bgN ? "（含背景 " + bgN + " 层）" : "") +
     " · 将发送 " + n + " 次图像请求（并发 " + Math.max(1, Math.min(getConcurrency(), n)) + " 路，写入串行）";
 }
@@ -4281,7 +4293,7 @@ function renderDecompStep2(host) {
   back.addEventListener("click", function () { d.step = 1; renderDecompView(); });
   const go = el("button", null, "开始拆图");
   go.id = "dcStart";
-  go.disabled = dcSelected().length === 0;
+  go.disabled = dcSelectedElements().length === 0;
   go.addEventListener("click", function () { startDecomp(); });
   row.appendChild(back);
   row.appendChild(go);
@@ -4508,7 +4520,7 @@ function dcRefreshCount() {
   const c = $("dcCount");
   if (c) c.textContent = dcCountText();
   const btn = $("dcStart");
-  if (btn) btn.disabled = dcSelected().length === 0;
+  if (btn) btn.disabled = dcSelectedElements().length === 0;
 }
 
 async function startDecomp() {
@@ -4518,6 +4530,13 @@ async function startDecomp() {
   if (!app.activeDocument) { log("请先打开要拆分的文档", "err"); return; }
   const layers = dcSelected();
   if (!layers.length) return;
+  /* 只勾了背景层（没有元素层）时不能开跑：那不是拆图，只会发一次「移除所有元素」的背景补全请求 */
+  if (!dcSelectedElements().length) {
+    d.msg = { text: "请至少勾选 1 个元素层：只有背景层时不会拆图（背景层是可选底图）", level: "err" };
+    d.step = 2;
+    renderDecompView();
+    return;
+  }
   /* 规范化：空名称/空描述用兜底填充（界面允许留空编辑）；背景层描述留空=无额外要求 */
   layers.forEach(function (L, i) {
     if (!String(L.name || "").trim()) L.name = L.bg ? "背景" : ("层 " + (i + 1));

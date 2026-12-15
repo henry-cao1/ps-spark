@@ -832,6 +832,8 @@ I18N.patterns = [
     function (full, a, b) { return "Target: " + i18nText(a) + " · Notes: " + i18nText(b); }],
   [/^(.+) · 最后$/, function (full, x) { return i18nText(x) + " · last"; }],
   [/^(.+)·\s*最后$/, function (full, x) { return i18nText(x) + " · last"; }],
+  [/^⚠ 只勾选了背景层：拆图请至少勾选 1 个元素层（背景层是可选底图，可取消勾选）$/,
+    "⚠ Only the background layer is checked: check at least 1 element layer (background is optional)"],
   [/^已选 (\d+) 层(?:（含背景 (\d+) 层）)? · 将发送 (\d+) 次图像请求（并发 (\d+) 路，写入串行）$/,
     function (full, n, bg, c, conc) {
       return "Selected " + n + " layer(s)" + (bg ? " (incl. " + bg + " background)" : "") +

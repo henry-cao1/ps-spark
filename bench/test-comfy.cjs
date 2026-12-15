@@ -340,6 +340,13 @@ w.document.body.appendChild(stub);
   ck("透明：gpt-image-2.5-sunburst 实测支持透明；nano-banana-pro 实测不支持",
     w.eval('modelAlphaSupport("gpt-image-2.5-sunburst")') === "native" &&
     w.eval('modelAlphaSupport("nano-banana-pro")') === "unknown", "");
+  /* 手动蓝图：空蓝图进入时必须自带 1 条元素层，不能只剩背景层（否则用户会把指令填进背景行 → 只生成背景图） */
+  const manLayers = JSON.parse(w.eval('(function(){App.decomp.layers=[];dcGoManual();return JSON.stringify(App.decomp.layers.map(function(L){return {name:L.name,bg:!!L.bg,checked:!!L.checked};}));})()'));
+  ck("拆图：手动填写蓝图默认带 1 个元素层 + 背景层（背景在最后）",
+    manLayers.length === 2 && !manLayers[0].bg && manLayers[0].checked === true && manLayers[1].bg === true,
+    JSON.stringify(manLayers));
+  ck("拆图：只勾背景层时禁止开始并提示至少勾选 1 个元素层",
+    w.eval('(function(){var el=App.decomp.layers.filter(function(L){return !L.bg;})[0];var bg=App.decomp.layers.filter(function(L){return L.bg;})[0];el.checked=false;bg.checked=true;renderDecompView();return dcSelectedElements().length===0 && dcCountText().indexOf("至少勾选 1 个元素层")>=0 && document.getElementById("dcStart").disabled===true;})()') === true, "");
 
   w.setGenModelOverride("");
   /* 10) 内置模板：新机器一键建预设，重复添加不重复 */
