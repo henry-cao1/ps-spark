@@ -491,6 +491,7 @@ I18N.dict.en = {
   "最新": "latest",
   "1–4K · 支持透明": "1–4K · alpha",
   "1–4K · 最高质量": "1–4K · best quality",
+  "1–4K · 最高质量 · 支持透明": "1–4K · best quality · alpha",
   "快速 · 仅比例": "fast · aspect only",
   "分辨率 1–4K 可选": "1–4K resolution",
   "1–4K 可选": "1–4K optional",
