@@ -24,9 +24,9 @@ A version built for Photocraft is coming soon.
   `gpt-image-2.5-sunburst`, `gpt-image-2`), element layers are requested as true transparent PNGs  
   and placed directly with their native alpha — no more color-keying that leaves a colored halo  
   around edges. Models without alpha support keep the solid magenta background + color-key path.  
-  If the model returns an opaque image anyway, the plugin says so ("模型未给透明底") instead of  
-  keying anyway. Native alpha was verified on 2026-12-15 for `gpt-image-2.6` (both  
-  `/v1/images/generations` and `/v1/images/edits`) and `gpt-image-2.5-sunburst` (`/v1/images/edits`).
+  If the model returns an opaque image anyway, the plugin reports it (no transparent background  
+  returned) instead of keying it anyway. Native alpha was verified on 2026-12-15 for `gpt-image-2.6`  
+  (both `/v1/images/generations` and `/v1/images/edits`) and `gpt-image-2.5-sunburst` (`/v1/images/edits`).
 - **Fixed multipart uploads** — the multipart boundary token contained a space, which made the  
   server reject `/v1/images/edits` with `HTTP 400 Parameter data type error`. Boundaries are now  
   token-safe, so transparent Split/Edit works reliably.
