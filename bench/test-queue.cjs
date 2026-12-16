@@ -37,7 +37,7 @@ stub.textContent = [
 ].join("\n");
 w.document.body.appendChild(stub);
 
-["diag.js", "services.js", "net.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js"].forEach(function (f) {
+["diag.js", "services.js", "i18n.js", "net.js", "api.js", "ps.js", "registry.js", "ui.js", "store.js", "app.js"].forEach(function (f) {
   const s = w.document.createElement("script");
   s.textContent = fs.readFileSync(path.join(ROOT, "js", f), "utf8");
   w.document.body.appendChild(s);

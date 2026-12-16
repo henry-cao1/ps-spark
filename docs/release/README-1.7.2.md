@@ -10,8 +10,8 @@ Licensed under **AGPL-3.0**. Not an Adobe product; not affiliated with or endors
 
 | Platform      | Package                                | Default UI |
 | ------------- | -------------------------------------- | ---------- |
-| Windows 10/11 | `PS-Spark-1.7.2-en-win-2026-12-15.zip` | English    |
-| macOS         | `PS-Spark-1.7.2-mac-2026-12-15.zip`    | English    |
+| Windows 10/11 | `PS-Spark-1.7.2-en-win-2026-12-16.zip` | English    |
+| macOS         | `PS-Spark-1.7.2-mac-2026-12-16.zip`    | English    |
 
 The language can be switched at runtime under Settings ▸ Language.
 

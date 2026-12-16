@@ -3833,8 +3833,7 @@ function renderDecompView() {
     if (typeof isNanoModel === "function" && isNanoModel(dm) &&
         !(typeof isLayeredModel === "function" && isLayeredModel(dm))) {
       mcard.appendChild(el("div", "dim-note warn-note",
-        "拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——" +
-        "建议改用 nano-banana-3（支持分图层）或 gpt-image-2 / 2.5 系列。"));
+        t("拆图需要模型严格照做「纯洋红底 + 位置不变」。nano 系列常会重新构图，抠色容易失败——建议改用 nano-banana-3（支持分图层）或 gpt-image-2 / 2.5 系列。")));
     }
   } catch (eNano) { /* 模型判断失败不影响面板 */ }
   host.appendChild(mcard);
@@ -3852,29 +3851,29 @@ function renderDecompStep1(host) {
   const card = el("div", "dc-card");
   if (IS_UXP && app.activeDocument) {
     const doc = app.activeDocument;
-    card.appendChild(el("div", "hj-meta", "将拆分的画面：当前文档 " + Math.round(doc.width) + "×" + Math.round(doc.height) + "（按可见内容导出）"));
+    card.appendChild(el("div", "hj-meta", t("将拆分的画面：当前文档 {w}×{h}（按可见内容导出）", { w: Math.round(doc.width), h: Math.round(doc.height) })));
   } else {
-    card.appendChild(el("div", "hj-meta", IS_UXP ? "请先打开一个要拆分的文档" : "浏览器预览：界面可交互，执行需在 Photoshop 面板中"));
+    card.appendChild(el("div", "hj-meta", IS_UXP ? t("请先打开一个要拆分的文档") : t("浏览器预览：界面可交互，执行需在 Photoshop 面板中")));
   }
 
   /* 拆图对象：当前画面（合并可见）/ 当前选中图层 */
-  card.appendChild(el("div", "card-title", "拆图对象"));
+  card.appendChild(el("div", "card-title", t("拆图对象")));
   const seg = el("div", "seg");
-  [["canvas", "当前画面"], ["layer", "选中图层"]].forEach(function (o) {
+  [["canvas", t("当前画面")], ["layer", t("选中图层")]].forEach(function (o) {
     const it = el("div", "seg-item" + (d.src === o[0] ? " active" : ""), o[1]);
     it.title = o[0] === "canvas"
-      ? "当前画面（合并可见）：整张画布上所有可见图层叠加后的样子，含背景与全部元素——适合整图分层"
-      : "选中图层：只把你在 PS 图层面板点中的那个图层单独导出，其余区域透明——适合画面元素太多、只想让模型盯住某个图层时";
+      ? t("当前画面（合并可见）：整张画布上所有可见图层叠加后的样子，含背景与全部元素——适合整图分层")
+      : t("选中图层：只把你在 PS 图层面板点中的那个图层单独导出，其余区域透明——适合画面元素太多、只想让模型盯住某个图层时");
     it.addEventListener("click", function () { dcSetSrc(o[0]); });
     seg.appendChild(it);
   });
   card.appendChild(seg);
   card.appendChild(el("div", "hj-meta", d.src === "layer"
-    ? "当前：只分析选中图层的内容（其余透明）。执行拆图时仍以整个画面为底，各层按原位置对齐。"
-    : "当前：分析整个画布的可见内容（含背景）。这是默认选项，绝大多数场景用它。"));
+    ? t("当前：只分析选中图层的内容（其余透明）。执行拆图时仍以整个画面为底，各层按原位置对齐。")
+    : t("当前：分析整个画布的可见内容（含背景）。这是默认选项，绝大多数场景用它。")));
   if (d.src === "layer") {
     const ln = dcActiveLayerName();
-    card.appendChild(el("div", "hj-meta", ln ? ("已选中图层：「" + ln + "」") : "⚠ 当前没有选中图层：请先在 PS 图层面板点选一个图层，或切回「当前画面」"));
+    card.appendChild(el("div", "hj-meta", ln ? t("已选中图层：「{name}」", { name: ln }) : t("⚠ 当前没有选中图层：请先在 PS 图层面板点选一个图层，或切回「当前画面」")));
   }
 
   /* 画面预览：让用户确认「发给模型的是哪张图」 */
@@ -3883,13 +3882,13 @@ function renderDecompStep1(host) {
     const img = document.createElement("img");
     img.src = d.imgUri;
     prev.appendChild(img);
-    prev.appendChild(el("div", "dc-preview-cap", (d.imgLab || "") + " · 已导出"));
+    prev.appendChild(el("div", "dc-preview-cap", (d.imgLab || "") + " · " + t("已导出")));
   } else {
-    prev.appendChild(el("div", "dc-preview-cap", "尚未导出画面（智能分析会自动导出；也可先点下方「预览」确认内容）"));
+    prev.appendChild(el("div", "dc-preview-cap", t("尚未导出画面（智能分析会自动导出；也可先点下方「预览」确认内容）")));
   }
   card.appendChild(prev);
   const pvRow = el("div", "btnRow");
-  const bPv = el("button", "secondary", d.imgUri ? "重新导出画面" : "预览将发送的画面");
+  const bPv = el("button", "secondary", d.imgUri ? t("重新导出画面") : t("预览将发送的画面"));
   bPv.disabled = !IS_UXP || !app.activeDocument;
   bPv.addEventListener("click", function () { dcPreviewImage(); });
   pvRow.appendChild(bPv);
@@ -3901,11 +3900,11 @@ function renderDecompStep1(host) {
   const ta = document.createElement("textarea");
   ta.className = "ta-prompt";
   ta.value = d.desc;
-  ta.placeholder = "留空 = 完全由模型看图判断。也可补充偏好，例：只拆文字和 logo / 主体拆成人物与道具两层 / 忽略背景杂物";
+  ta.placeholder = t("留空 = 完全由模型看图判断。也可补充偏好，例：只拆文字和 logo / 主体拆成人物与道具两层 / 忽略背景杂物");
   autoGrowTa(ta, 116, d.desc);
-  const descTitle = el("div", "card-title", "补充说明（可选）" + (String(d.desc || "").trim() ? " · 已填写" : ""));
+  const descTitle = el("div", "card-title", t("补充说明（可选）") + (String(d.desc || "").trim() ? " · " + t("已填写") : ""));
   const syncDescTitle = function () {
-    descTitle.textContent = "补充说明（可选）" + (String(ta.value || "").trim() ? " · 已填写" : "");
+    descTitle.textContent = t("补充说明（可选）") + (String(ta.value || "").trim() ? " · " + t("已填写") : "");
     if (typeof i18nFlush === "function") i18nFlush();
   };
   ta.addEventListener("input", function () { d.desc = ta.value; syncDescTitle(); });
@@ -3916,26 +3915,26 @@ function renderDecompStep1(host) {
   const vModel = resolveVisionModel();
   const vision = textModelVision(vModel);
   const row = el("div", "btnRow");
-  const bAi = el("button", null, "✨ 智能分析画面（看图 · 文本 ×1）");
+  const bAi = el("button", null, t("✨ 智能分析画面（看图 · 文本 ×1）"));
   bAi.disabled = !App.hasTextKey || !IS_UXP;
-  bAi.title = "把" + (d.src === "layer" ? "选中图层" : "当前画面") + "发给文本模型看图分析，识别可拆分的元素并填入蓝图";
+  bAi.title = t("把{target}发给文本模型看图分析，识别可拆分的元素并填入蓝图", { target: d.src === "layer" ? t("选中图层") : t("当前画面") });
   bAi.addEventListener("click", function () { dcAnalyze(); });
   row.appendChild(bAi);
   card.appendChild(row);
 
   const row2 = el("div", "btnRow");
-  const bMan = el("button", "secondary", "手动填写蓝图 →");
-  bMan.title = "不经过分析，直接进入蓝图，逐条填写要拆的元素（可随时用智能分析补充候选）";
+  const bMan = el("button", "secondary", t("手动填写蓝图 →"));
+  bMan.title = t("不经过分析，直接进入蓝图，逐条填写要拆的元素（可随时用智能分析补充候选）");
   bMan.addEventListener("click", function () { dcGoManual(); });
   row2.appendChild(bMan);
   card.appendChild(row2);
 
   if (!App.hasTextKey) {
-    card.appendChild(el("div", "dc-status", "未配置文本服务：智能分析需在 设置 ▸ 文本服务 填写 Key（也可先「手动填写蓝图」）"));
+    card.appendChild(el("div", "dc-status", t("未配置文本服务：智能分析需在 设置 ▸ 文本服务 填写 Key（也可先「手动填写蓝图」）")));
   } else if (vision === "no") {
-    card.appendChild(el("div", "dc-status", "当前图片分析模型（" + vModel + "）为纯文本、不能看图：请在 设置 ▸ 文本服务 ▸「图片分析模型」中选择支持看图的模型；或填写「补充说明」按文字分析。"));
+    card.appendChild(el("div", "dc-status", t("当前图片分析模型（{model}）为纯文本、不能看图：请在 设置 ▸ 文本服务 ▸「图片分析模型」中选择支持看图的模型；或填写「补充说明」按文字分析。", { model: vModel })));
   } else {
-    card.appendChild(el("div", "dc-status", "图片分析模型：" + vModel + "（可在 设置 ▸ 文本服务 切换）"));
+    card.appendChild(el("div", "dc-status", t("图片分析模型：{model}（可在 设置 ▸ 文本服务 切换）", { model: vModel })));
   }
 
   const msg = el("div", "dc-status", d.msg ? d.msg.text : "");
@@ -3980,18 +3979,18 @@ function dcSetSrc(src) {
 /* 导出用于分析/预览的画面（带缓存；force=true 强制重新导出） */
 async function dcExportImage(force) {
   const d = App.decomp;
-  if (!IS_UXP) throw new Error("浏览器预览无法导出画面");
-  if (!app.activeDocument) throw new Error("请先打开要拆分的文档");
+  if (!IS_UXP) throw new Error(t("浏览器预览无法导出画面"));
+  if (!app.activeDocument) throw new Error(t("请先打开要拆分的文档"));
   if (d.imgUri && !force) return d.imgUri;
   const doc = app.activeDocument;
   const W = Math.round(doc.width), H = Math.round(doc.height);
   const uri = await exportScopePngDataURI(d.src);
-  if (!uri) throw new Error("画面导出失败");
+  if (!uri) throw new Error(t("画面导出失败"));
   d.imgUri = uri; d.imgW = W; d.imgH = H;
   d.degraded = (typeof scopeExportDegraded === "string") ? scopeExportDegraded : "";
   d.imgLab = (d.src === "layer"
-    ? (d.degraded ? "当前画面（图层导出失败·已降级）" : "选中图层（其余透明）")
-    : "当前画面") + " " + W + "×" + H;
+    ? (d.degraded ? t("当前画面（图层导出失败·已降级）") : t("选中图层（其余透明）"))
+    : t("当前画面")) + " " + W + "×" + H;
   diag("decomp: 分析画面已导出（" + d.imgLab + "，" + Math.round(uri.length / 1024) + " KB）" +
     (d.degraded ? " 【降级】" + d.degraded : ""));
   return uri;
@@ -3999,14 +3998,14 @@ async function dcExportImage(force) {
 
 async function dcPreviewImage() {
   try {
-    dcSetMsg("正在导出画面…", "");
+    dcSetMsg(t("正在导出画面…"), "");
     await dcExportImage(true);
     const d = App.decomp;
     dcSetMsg(d.degraded
-      ? ("已导出画面（见上方预览）；" + d.degraded)
-      : "已导出画面（见上方预览）", d.degraded ? "" : "ok");
+      ? t("已导出画面（见上方预览）；{note}", { note: d.degraded })
+      : t("已导出画面（见上方预览）"), d.degraded ? "" : "ok");
   } catch (e) {
-    dcSetMsg("导出失败：" + (e && e.message ? e.message : String(e)), "err");
+    dcSetMsg(t("导出失败：{err}", { err: (e && e.message ? e.message : String(e)) }), "err");
   }
   renderDecompView();
 }
@@ -4015,8 +4014,8 @@ async function dcPreviewImage() {
  * 模型不支持看图时：有「补充说明」则自动降级为纯文本分析，否则提示切换模型。 */
 async function dcAnalyze() {
   const d = App.decomp;
-  if (!IS_UXP) { dcSetMsg("浏览器预览无法调用文本服务，请在 Photoshop 中运行（可先用「手动填写蓝图」熟悉流程）", "err"); return; }
-  if (!App.hasTextKey) { dcSetMsg("未配置文本服务：请到 设置 ▸ 文本服务 填写 Key", "err"); return; }
+  if (!IS_UXP) { dcSetMsg(t("浏览器预览无法调用文本服务，请在 Photoshop 中运行（可先用「手动填写蓝图」熟悉流程）"), "err"); return; }
+  if (!App.hasTextKey) { dcSetMsg(t("未配置文本服务：请到 设置 ▸ 文本服务 填写 Key"), "err"); return; }
 
   const model = resolveModel("text");          /* 语言模型（纯文本降级时使用） */
   const vModel = resolveVisionModel();         /* 图片分析模型（设置 ▸ 文本服务 ▸ 图片分析） */
@@ -4026,15 +4025,15 @@ async function dcAnalyze() {
   /* 1) 导出画面（缓存复用；已知纯文本模型不导出） */
   let uri = null;
   if (vision !== "no") {
-    dcSetMsg("正在导出画面…", "");
+    dcSetMsg(t("正在导出画面…"), "");
     try { uri = await dcExportImage(false); }
     catch (e) {
       diag("dcAnalyze export warn: " + ((e && e.stack) || String(e)));
-      dcSetMsg("画面导出失败，改为按文字描述分析：" + (e && e.message ? e.message : String(e)), "");
+      dcSetMsg(t("画面导出失败，改为按文字描述分析：{err}", { err: (e && e.message ? e.message : String(e)) }), "");
     }
   }
   if (!uri && !desc) {
-    dcSetMsg("图片分析模型不能看图（" + vModel + "）：请在 设置 ▸ 文本服务 ▸「图片分析模型」选择支持看图的模型，或填写「补充说明」后再分析。", "err");
+    dcSetMsg(t("图片分析模型不能看图（{model}）：请在 设置 ▸ 文本服务 ▸「图片分析模型」选择支持看图的模型，或填写「补充说明」后再分析。", { model: vModel }), "err");
     renderDecompView();
     return;
   }
@@ -4061,7 +4060,7 @@ async function dcAnalyze() {
       } catch (e) {
         if (isVisionUnsupportedError(e) && desc) {
           diag("vision 不支持看图，降级为纯文本：" + ((e && e.message) || ""));
-          dcSetMsg("图片分析模型不支持看图，已改用「补充说明」做文字分析…", "");
+          dcSetMsg(t("图片分析模型不支持看图，已改用「补充说明」做文字分析…"), "");
           return await callTextApi([
             { role: "system", content: sys },
             { role: "user", content: "画面描述：" + desc + noteTxt }
@@ -4077,25 +4076,26 @@ async function dcAnalyze() {
   }
 
   try {
-    dcSetMsg(uri ? "正在看图分析（文本请求 ×1）…" : "正在按描述分析（文本请求 ×1）…", "");
+    dcSetMsg(uri ? t("正在看图分析（文本请求 ×1）…") : t("正在按描述分析（文本请求 ×1）…"), "");
     let out = await callOnce("");
     let arr = parseBlueprint(out);
     if (!arr) {
-      dcSetMsg("首次输出无法解析，正在重试…", "");
+      dcSetMsg(t("首次输出无法解析，正在重试…"), "");
       out = await callOnce("上次输出无法解析，请只输出合法 JSON，不要包含解释或代码块标记。");
       arr = parseBlueprint(out);
     }
-    if (!arr) { dcSetMsg("智能分析失败：可改用手动填写（蓝图列表可直接编辑）", "err"); return; }
+    if (!arr) { dcSetMsg(t("智能分析失败：可改用手动填写（蓝图列表可直接编辑）"), "err"); return; }
     const added = dcMergeLayers(arr);
     dcEnsureBg(); /* 背景层恒在最后（AI 若也输出了「背景」条目，按名去重会被跳过） */
     d.step = 2;
     renderDecompView();
-    dcSetMsg("智能分析完成（" + (uri ? ("看图：" + (d.imgLab || "")) : "按文字描述") + "）：新增 " +
-      added + " 个候选（已合并去重，可勾选 / 改名 / 增删）" +
-      (d.degraded ? ("。注意：" + d.degraded) : ""), d.degraded ? "" : "ok");
+    dcSetMsg(t("智能分析完成（{src}）：新增 {n} 个候选（已合并去重，可勾选 / 改名 / 增删）", {
+      src: uri ? t("看图：{lab}", { lab: (d.imgLab || "") }) : t("按文字描述"),
+      n: added
+    }) + (d.degraded ? t("。注意：{note}", { note: d.degraded }) : ""), d.degraded ? "" : "ok");
   } catch (e) {
     diag("decomp blueprint warn: " + ((e && e.stack) || String(e)));
-    dcSetMsg("智能分析失败：" + (e && e.message ? e.message : String(e)), "err");
+    dcSetMsg(t("智能分析失败：{err}", { err: (e && e.message ? e.message : String(e)) }), "err");
     renderDecompView();
   }
 }
@@ -4126,7 +4126,7 @@ function parseBlueprint(text) {
       const name = String(L.name || "").trim().slice(0, 16);
       const prompt = String(L.prompt || "").trim();
       if (!name && !prompt) return;
-      out.push({ name: name || ("层 " + (out.length + 1)), prompt: prompt || name, checked: true });
+      out.push({ name: name || t("层 {n}", { n: out.length + 1 }), prompt: prompt || name, checked: true });
     });
     if (!out.length) return null;
     if (out.length > 12) out.length = 12;
@@ -4150,10 +4150,13 @@ function dcCountText() {
   const n = sel.length;
   const bgN = sel.filter(function (L) { return L.bg; }).length;
   if (n > 0 && !dcSelectedElements().length) {
-    return "⚠ 只勾选了背景层：拆图请至少勾选 1 个元素层（背景层是可选底图，可取消勾选）";
+    return t("⚠ 只勾选了背景层：拆图请至少勾选 1 个元素层（背景层是可选底图，可取消勾选）");
   }
-  return "已选 " + n + " 层" + (bgN ? "（含背景 " + bgN + " 层）" : "") +
-    " · 将发送 " + n + " 次图像请求（并发 " + Math.max(1, Math.min(getConcurrency(), n)) + " 路，写入串行）";
+  return t("已选 {n} 层{bg} · 将发送 {n} 次图像请求（并发 {conc} 路，写入串行）", {
+    n: n,
+    bg: bgN ? t("（含背景 {bg} 层）", { bg: bgN }) : "",
+    conc: Math.max(1, Math.min(getConcurrency(), n))
+  });
 }
 
 function renderDecompStep2(host) {
@@ -4162,17 +4165,19 @@ function renderDecompStep2(host) {
 
   /* 描述回顾 + 工具行 */
   const head = el("div", "dc-card");
-  head.appendChild(el("div", "hj-meta", "分析对象：" + (d.imgLab || (d.src === "layer" ? "选中图层（未导出）" : "当前画面（未导出）")) +
-    " · 补充说明：" + (d.desc || "（无，完全由模型看图判断）")));
-  head.appendChild(el("div", "dim-note", "层级顺序：列表越靠下 = 写入越晚 = 越上层（背景层恒在最底）；用每行的 ↑↓ 调整叠放顺序"));
+  head.appendChild(el("div", "hj-meta", t("分析对象：{target} · 补充说明：{desc}", {
+    target: d.imgLab || (d.src === "layer" ? t("选中图层（未导出）") : t("当前画面（未导出）")),
+    desc: d.desc || t("（无，完全由模型看图判断）")
+  })));
+  head.appendChild(el("div", "dim-note", t("层级顺序：列表越靠下 = 写入越晚 = 越上层（背景层恒在最底）；用每行的 ↑↓ 调整叠放顺序")));
   const bar = el("div", "dc-toolbar");
-  const bAi = el("button", "secondary", "✨ 智能分析补充候选");
+  const bAi = el("button", "secondary", t("✨ 智能分析补充候选"));
   bAi.disabled = !App.hasTextKey || !IS_UXP;
-  bAi.title = "把画面（或选中图层）发给文本模型看图识别元素，候选合并进蓝图（不覆盖已有条目；已导出的画面会复用，不重复导出）";
+  bAi.title = t("把画面（或选中图层）发给文本模型看图识别元素，候选合并进蓝图（不覆盖已有条目；已导出的画面会复用，不重复导出）");
   bAi.addEventListener("click", function () { dcAnalyze(); });
-  const bAdd = el("button", "secondary", "＋ 添加元素");
+  const bAdd = el("button", "secondary", t("＋ 添加元素"));
   bAdd.addEventListener("click", function () {
-    if (d.layers.length >= 12) { dcSetMsg("最多 12 层", "err"); return; }
+    if (d.layers.length >= 12) { dcSetMsg(t("最多 12 层"), "err"); return; }
     d.layers.push({ name: "", prompt: "", checked: true });
     dcEnsureBg(); /* 背景层恒在最后 */
     renderDecompView();
@@ -4184,9 +4189,9 @@ function renderDecompStep2(host) {
 
   /* 蓝图列表（名称/描述直接编辑） */
   const card = el("div", "dc-card");
-  card.appendChild(el("div", "card-title", "② 蓝图（勾选要拆的层；名称与描述可直接修改）"));
+  card.appendChild(el("div", "card-title", t("② 蓝图（勾选要拆的层；名称与描述可直接修改）")));
   if (!d.layers.length) {
-    card.appendChild(el("div", "dc-empty", "蓝图还是空的：点上方「✨ 智能分析补充候选」，或「＋ 添加元素」逐条手动填写。"));
+    card.appendChild(el("div", "dc-empty", t("蓝图还是空的：点上方「✨ 智能分析补充候选」，或「＋ 添加元素」逐条手动填写。")));
   }
   d.layers.forEach(function (L) {
     const isBg = !!L.bg;
@@ -4207,7 +4212,7 @@ function renderDecompStep2(host) {
     nameIn.type = "text";
     nameIn.className = "dc-name-in";
     nameIn.value = L.name;
-    nameIn.placeholder = isBg ? "背景层名称" : "层名（如：南瓜灯）";
+    nameIn.placeholder = isBg ? t("背景层名称") : t("层名（如：南瓜灯）");
     nameIn.addEventListener("input", function () { L.name = nameIn.value; });
     nameIn.addEventListener("change", function () { L.name = nameIn.value; });
     row1.appendChild(nameIn);
@@ -4215,7 +4220,7 @@ function renderDecompStep2(host) {
     /* 层级顺序调整：列表越靠后 = 写入越晚 = 越上层；背景层固定在最后不可移动 */
     if (!isBg) {
       const mvUp = el("button", "dc-mv", "↑");
-      mvUp.title = "上移一层（更靠底层）";
+      mvUp.title = t("上移一层（更靠底层）");
       mvUp.addEventListener("click", function () {
         const idx = d.layers.indexOf(L);
         if (idx > 0) { d.layers.splice(idx, 1); d.layers.splice(idx - 1, 0, L); }
@@ -4224,7 +4229,7 @@ function renderDecompStep2(host) {
       });
       row1.appendChild(mvUp);
       const mvDn = el("button", "dc-mv", "↓");
-      mvDn.title = "下移一层（更靠上层）";
+      mvDn.title = t("下移一层（更靠上层）");
       mvDn.addEventListener("click", function () {
         const idx = d.layers.indexOf(L);
         const last = d.layers.length - 1; /* 末位恒为背景层，不可越过 */
@@ -4239,7 +4244,7 @@ function renderDecompStep2(host) {
     }
 
     const tg = el("button", "dc-toggle" + (L.open ? " open" : ""), L.open ? "▾" : "▸");
-    tg.title = L.open ? "收起详细描述" : "展开详细描述";
+    tg.title = L.open ? t("收起详细描述") : t("展开详细描述");
     tg.addEventListener("click", function () {
       L.open = !L.open;
       renderDecompView();
@@ -4252,15 +4257,15 @@ function renderDecompStep2(host) {
       pTa.className = "dc-prompt-ta";
       pTa.value = L.prompt;
       pTa.placeholder = isBg
-        ? "可选：对背景补全的额外要求（如「保留地面投影」，留空即可）"
-        : "描述该元素的外观（形状、颜色、材质、位置…）";
+        ? t("可选：对背景补全的额外要求（如「保留地面投影」，留空即可）")
+        : t("描述该元素的外观（形状、颜色、材质、位置…）");
       autoGrowTa(pTa, 46, L.prompt);
       pTa.addEventListener("input", function () { L.prompt = pTa.value; });
       pTa.addEventListener("change", function () { L.prompt = pTa.value; });
       info.appendChild(pTa);
     } else if (isBg) {
       info.appendChild(el("div", "dc-bg-note",
-        "自动按已选元素生成：移除所有拆出的元素后自然补全的底图（最后写入，置于最底层）"));
+        t("自动按已选元素生成：移除所有拆出的元素后自然补全的底图（最后写入，置于最底层）")));
     }
     row.appendChild(info);
 
@@ -4269,10 +4274,10 @@ function renderDecompStep2(host) {
      * 之前挂在 .dc-layer 上（align-items:flex-start），会被顶到行的最上沿，
      * 看起来「叉没对齐」。 */
     if (isBg) {
-      row1.appendChild(el("span", "dc-badge", "背景·最后"));
+      row1.appendChild(el("span", "dc-badge", t("背景·最后")));
     } else {
       const rm = el("button", "dc-rm", "×");
-      rm.title = "移除该层";
+      rm.title = t("移除该层");
       rm.addEventListener("click", function () {
         const idx = d.layers.indexOf(L);
         if (idx >= 0) d.layers.splice(idx, 1);
@@ -4289,9 +4294,9 @@ function renderDecompStep2(host) {
   host.appendChild(cnt);
 
   const row = el("div", "btnRow");
-  const back = el("button", "secondary", "‹ 返回");
+  const back = el("button", "secondary", t("‹ 返回"));
   back.addEventListener("click", function () { d.step = 1; renderDecompView(); });
-  const go = el("button", null, "开始拆图");
+  const go = el("button", null, t("开始拆图"));
   go.id = "dcStart";
   go.disabled = dcSelectedElements().length === 0;
   go.addEventListener("click", function () { startDecomp(); });
@@ -4299,7 +4304,7 @@ function renderDecompStep2(host) {
   row.appendChild(go);
   host.appendChild(row);
 
-  host.appendChild(el("div", "dc-status", "各层并发生成、串行写入新文档；背景层最后写入并置于最底层。完成后自动建图层组（每层独立计费 ×1）。"));
+  host.appendChild(el("div", "dc-status", t("各层并发生成、串行写入新文档；背景层最后写入并置于最底层。完成后自动建图层组（每层独立计费 ×1）。")));
 
   const msg = el("div", "dc-status", d.msg ? d.msg.text : "");
   msg.id = "dcMsg";
@@ -4312,26 +4317,26 @@ function renderDecompStep2(host) {
 function renderDecompStep3(host) {
   const d = App.decomp;
   const card = el("div", "dc-card");
-  card.appendChild(el("div", "card-title", "③ 执行（并发生成 · 串行写入）"));
+  card.appendChild(el("div", "card-title", t("③ 执行（并发生成 · 串行写入）")));
   d.results.forEach(function (r) {
     const row = el("div", "dc-layer");
     const info = el("div", "dc-layer-info");
     info.appendChild(el("div", "dc-layer-name", r.name));
     if (r.msg) info.appendChild(el("div", "dc-layer-p", r.msg));
     row.appendChild(info);
-    const t = r.status === "ok" ? "✓ 成功" : r.status === "err" ? "✗ 失败" : r.status === "run" ? "… 进行中" : "等待";
-    row.appendChild(el("span", "dc-run-status " + r.status, t));
+    const st = r.status === "ok" ? t("✓ 成功") : r.status === "err" ? t("✗ 失败") : r.status === "run" ? t("… 进行中") : t("等待");
+    row.appendChild(el("span", "dc-run-status " + r.status, st));
     card.appendChild(row);
   });
   host.appendChild(card);
 
   const row = el("div", "btnRow");
   if (d.running) {
-    const cancel = el("button", "secondary", "停止（已完成层保留）");
+    const cancel = el("button", "secondary", t("停止（已完成层保留）"));
     cancel.addEventListener("click", function () {
       d.cancel = true;
       abortAllRequests(); /* 并发在途请求全部 abort（只 abort 最后一个不够） */
-      dcSetRunMsg("正在停止…");
+      dcSetRunMsg(t("正在停止…"));
     });
     row.appendChild(cancel);
   } else {
@@ -4339,8 +4344,8 @@ function renderDecompStep3(host) {
      * 补充说明、拆图对象、导出好的画面预览、以及蓝图里逐条写的元素名/描述。
      * 旧实现整体重置成初始状态，用户看到的就是「提示词没了，得从头再写一遍」。
      * 想彻底重来用旁边的「全部清空」。 */
-    const again = el("button", null, "再拆一张（保留描述与蓝图）");
-    again.title = "保留补充说明、拆图对象和蓝图里的元素，只清空上一次的生成结果";
+    const again = el("button", null, t("再拆一张（保留描述与蓝图）"));
+    again.title = t("保留补充说明、拆图对象和蓝图里的元素，只清空上一次的生成结果");
     again.addEventListener("click", function () {
       const p = App.decomp || {};
       App.decomp = {
@@ -4354,8 +4359,8 @@ function renderDecompStep3(host) {
       renderDecompView();
     });
     row.appendChild(again);
-    const wipe = el("button", "secondary", "全部清空");
-    wipe.title = "连补充说明和蓝图一起清空，回到第一次使用的状态";
+    const wipe = el("button", "secondary", t("全部清空"));
+    wipe.title = t("连补充说明和蓝图一起清空，回到第一次使用的状态");
     wipe.addEventListener("click", function () {
       App.decomp = {
         step: 1, src: "canvas", desc: "", imgUri: null, imgW: 0, imgH: 0, imgLab: "",
@@ -4507,7 +4512,7 @@ function dcEnsureBg() {
   let bg = null;
   for (let i = 0; i < d.layers.length; i++) { if (d.layers[i].bg) { bg = d.layers[i]; break; } }
   if (!bg) {
-    bg = { name: "背景", prompt: "", checked: true, bg: true, open: false };
+    bg = { name: t("背景"), prompt: "", checked: true, bg: true, open: false };
     d.layers.push(bg);
   }
   const idx = d.layers.indexOf(bg);
@@ -4526,20 +4531,20 @@ function dcRefreshCount() {
 async function startDecomp() {
   const d = App.decomp;
   if (d.running) return;
-  if (!IS_UXP) { log("浏览器预览无法执行拆图，请在 Photoshop 面板中运行", "err"); return; }
-  if (!app.activeDocument) { log("请先打开要拆分的文档", "err"); return; }
+  if (!IS_UXP) { log(t("浏览器预览无法执行拆图，请在 Photoshop 面板中运行"), "err"); return; }
+  if (!app.activeDocument) { log(t("请先打开要拆分的文档"), "err"); return; }
   const layers = dcSelected();
   if (!layers.length) return;
   /* 只勾了背景层（没有元素层）时不能开跑：那不是拆图，只会发一次「移除所有元素」的背景补全请求 */
   if (!dcSelectedElements().length) {
-    d.msg = { text: "请至少勾选 1 个元素层：只有背景层时不会拆图（背景层是可选底图）", level: "err" };
+    d.msg = { text: t("请至少勾选 1 个元素层：只有背景层时不会拆图（背景层是可选底图）"), level: "err" };
     d.step = 2;
     renderDecompView();
     return;
   }
   /* 规范化：空名称/空描述用兜底填充（界面允许留空编辑）；背景层描述留空=无额外要求 */
   layers.forEach(function (L, i) {
-    if (!String(L.name || "").trim()) L.name = L.bg ? "背景" : ("层 " + (i + 1));
+    if (!String(L.name || "").trim()) L.name = L.bg ? t("背景") : t("层 {n}", { n: i + 1 });
     if (!L.bg && !String(L.prompt || "").trim()) L.prompt = L.name;
   });
 
@@ -4569,19 +4574,19 @@ async function startDecomp() {
         if (hid.length) await restoreLayerVisibility(srcDoc, hid);
       }
     }, { commandName: "PS Spark: 拆图导出原图" });
-    if (!base) throw new Error("原图导出失败");
+    if (!base) throw new Error(t("原图导出失败"));
 
     /* 2) 新建目标文档（透明背景，收纳各层）
      * 走 ps.js 的 makeDoc（四级兜底）：PS 26 实测 createDocument 会"建了文档但返回 undefined"，
      * 直接调用会拿到 null 并留下无人认领的空文档——这里统一交给兜底逻辑。 */
     let outDoc = null;
     await core.executeAsModal(async function () {
-      outDoc = await makeDoc(W, H, "拆图 · " + (String(d.desc || "分层").trim().slice(0, 12) || "分层"), srcDoc);
+      outDoc = await makeDoc(W, H, t("拆图 · {name}", { name: String(d.desc || t("分层")).trim().slice(0, 12) || t("分层") }), srcDoc);
     }, { commandName: "PS Spark: 拆图新建文档" });
-    if (!outDoc || outDoc.id == null) throw new Error("未能创建目标文档（可在设置中查看日志）");
+    if (!outDoc || outDoc.id == null) throw new Error(t("未能创建目标文档（可在设置中查看日志）"));
     const outId = outDoc.id;
     if (srcDoc && srcDoc.id != null && outId === srcDoc.id) {
-      throw new Error("目标文档创建异常：拿到了原文档本身，已中止（原文档未改动）");
+      throw new Error(t("目标文档创建异常：拿到了原文档本身，已中止（原文档未改动）"));
     }
     let oW = -1, oH = -1;
     try { oW = Math.round(outDoc.width); oH = Math.round(outDoc.height); } catch (eD) { /* ignore */ }
@@ -4589,7 +4594,7 @@ async function startDecomp() {
     if (oW > 0 && (Math.abs(oW - W) > 2 || Math.abs(oH - H) > 2)) {
       /* 尺寸不符：宁可收尾清理后中止，也不要把各层塞进错误画布 */
       try { await core.executeAsModal(async function () { await closeDocNoSave(outDoc); }, { commandName: "PS Spark: 拆图清理" }); } catch (eC) { /* ignore */ }
-      throw new Error("目标文档尺寸异常（" + oW + "×" + oH + "，期望 " + W + "×" + H + "），已中止");
+      throw new Error(t("目标文档尺寸异常（{w}×{h}，期望 {ew}×{eh}），已中止", { w: oW, h: oH, ew: W, eh: H }));
     }
     d.outDocName = outDoc.name;
 
@@ -4599,7 +4604,7 @@ async function startDecomp() {
     let refLayerId = null;
     try {
       await execModal(async function () {
-        await placeEntryAsLayer(baseEntry, { left: 0, top: 0, width: W, height: H }, "原图（参考）", null, outId);
+        await placeEntryAsLayer(baseEntry, { left: 0, top: 0, width: W, height: H }, t("原图（参考）"), null, outId);
         try { refLayerId = (lastPlacedLayer && lastPlacedLayer.id != null) ? lastPlacedLayer.id : null; } catch (eR0) { refLayerId = null; }
       }, "PS Spark: 拆图放入原图参考层", 3);
       refLayerOk = true;
@@ -4624,7 +4629,7 @@ async function startDecomp() {
     async function requestJob(i) {
       const L = layers[i];
       d.results[i].status = "run";
-      d.results[i].msg = "生成中…";
+      d.results[i].msg = t("生成中…");
       renderDecompView();
       const tL = Date.now();
       try {
@@ -4678,11 +4683,11 @@ async function startDecomp() {
         }
         urls[i] = r.url;
         secsArr[i] = Math.round((Date.now() - tL) / 1000);
-        d.results[i].msg = "已生成（" + secsArr[i] + " 秒），等待写入";
+        d.results[i].msg = t("已生成（{s} 秒），等待写入", { s: secsArr[i] });
       } catch (e) {
         if (d.cancel && /取消/.test(String(e && e.message))) {
           d.results[i].status = "wait";
-          d.results[i].msg = "已停止";
+          d.results[i].msg = t("已停止");
         } else {
           d.results[i].status = "err";
           d.results[i].msg = (e && e.message ? e.message : String(e));
@@ -4699,7 +4704,7 @@ async function startDecomp() {
         const i = nextReq++;
         if (d.cancel) {
           d.results[i].status = "wait";
-          d.results[i].msg = "已停止（未执行）";
+          d.results[i].msg = t("已停止（未执行）");
           renderDecompView();
           continue;
         }
@@ -4732,7 +4737,7 @@ async function startDecomp() {
         for (let att = 0; att < waits.length && !urls[i]; att++) {
           if (d.cancel) break;
           d.results[i].status = "wait";
-          d.results[i].msg = "服务端限流，等待 " + waits[att] + " 秒后重试（" + (att + 1) + "/" + waits.length + "）";
+          d.results[i].msg = t("服务端限流，等待 {s} 秒后重试（{k}/{n}）", { s: waits[att], k: att + 1, n: waits.length });
           renderDecompView();
           diag("decomp: 补做 [" + layers[i].name + "] 第 " + (att + 1) + "/" + waits.length +
             " 次，等待 " + waits[att] + " 秒");
@@ -4754,19 +4759,19 @@ async function startDecomp() {
       const i = order[k];
       const L = layers[i];
       if (d.cancel) {
-        d.results[i].msg = "已停止（未写入）";
+        d.results[i].msg = t("已停止（未写入）");
         renderDecompView();
         continue;
       }
       d.results[i].status = "run";
-      d.results[i].msg = "写入中…";
+      d.results[i].msg = t("写入中…");
       renderDecompView();
       try {
         const mdlW = resolveModel("decomp");
         const nativeAlphaW = !isBg(L) && decompUsesNativeAlpha(mdlW);
         const keyModeW = !isBg(L) && !nativeAlphaW;
         const prompt = isBg(L) ? buildDecompBgPrompt(itemNames, L) : buildDecompLayerPrompt(L, keyModeW);
-        const layerName = isBg(L) ? "拆图 · 背景" : ("拆图 · " + L.name);
+        const layerName = isBg(L) ? t("拆图 · 背景") : t("拆图 · {name}", { name: L.name });
         let entry = null;
         let rebuilt = false;
         let keyed = false;
@@ -4861,10 +4866,12 @@ async function startDecomp() {
                  * 等价于抠色成功 —— 后面的重建与文案都按这个算。 */
                 if (al && al.synthetic) keyed = true;
                 if (al && al.changed) {
-                  alignNote = "对回原图位置（" + Math.round(al.dst.width) + "×" + Math.round(al.dst.height) +
-                    " @ " + Math.round(al.dst.left) + "," + Math.round(al.dst.top) + "）";
+                  alignNote = t("对回原图位置（{w}×{h} @ {l},{tp}）", {
+                    w: Math.round(al.dst.width), h: Math.round(al.dst.height),
+                    l: Math.round(al.dst.left), tp: Math.round(al.dst.top)
+                  });
                 } else if (al && al.ok === false) {
-                  alignNote = "未对位（原图里找不到可信位置，保留模型缩放）";
+                  alignNote = t("未对位（原图里找不到可信位置，保留模型缩放）");
                   diag("decomp: 对位跳过 · " + (al.reason || "未知原因"));
                 }
               }
@@ -4877,17 +4884,17 @@ async function startDecomp() {
           finalLayerId = (lastPlacedLayer && lastPlacedLayer.id != null) ? lastPlacedLayer.id : null;
         }, "PS Spark: 拆图写入 " + L.name, 3);
         d.results[i].status = "ok";
-        d.results[i].msg = "用时 " + (secsArr[i] || 0) + " 秒" +
+        d.results[i].msg = t("用时 {s} 秒", { s: secsArr[i] || 0 }) +
           (alignNote ? " · " + alignNote : "") +
           (keyModeW
-            ? (keyed ? " · 纯色底抠图"
-              : (keyProbeFailed ? " · 模型未给纯色底" : " · 抠色失败"))
+            ? (keyed ? " · " + t("纯色底抠图")
+              : (keyProbeFailed ? " · " + t("模型未给纯色底") : " · " + t("抠色失败")))
             : (nativeAlphaW
-              ? (alphaUsed ? " · 透明底直落" : (alphaProbeFailed ? " · 模型未给透明底" : ""))
+              ? (alphaUsed ? " · " + t("透明底直落") : (alphaProbeFailed ? " · " + t("模型未给透明底") : ""))
               : "")) +
           /* 说清楚这层到底是什么：抠色没成功时留下的是「整幅生成图」，
            * 它会盖住原图、看起来像「贴在最大尺寸上」——不是定位算法的问题。 */
-          (isBg(L) ? "" : (rebuilt ? " · 原图色彩" : (keyed ? " · 模型颜色" : " · 整幅保留（未抠出）")));
+          (isBg(L) ? "" : (rebuilt ? " · " + t("原图色彩") : (keyed ? " · " + t("模型颜色") : " · " + t("整幅保留（未抠出）"))));
         okN++;
         /* 归档到历史（每层一条，可在历史 Tab 重新插入） */
         try {
@@ -4906,9 +4913,9 @@ async function startDecomp() {
         /* 把 PS 的原始命令错误翻译成人话：用户看到「命令"建立"当前不可用」
          * 完全无法操作，技术细节留在诊断日志里。 */
         if (/modal/i.test(m)) {
-          d.results[i].msg = "写入失败：Photoshop 正忙（可能有未关闭的对话框），关掉后可从历史重新插入";
+          d.results[i].msg = t("写入失败：Photoshop 正忙（可能有未关闭的对话框），关掉后可从历史重新插入");
         } else if (/不可用|not currently available|isn'?t available/i.test(m)) {
-          d.results[i].msg = "写入时 Photoshop 拒绝了某条命令（文档状态特殊），该层已跳过，可从历史重新插入";
+          d.results[i].msg = t("写入时 Photoshop 拒绝了某条命令（文档状态特殊），该层已跳过，可从历史重新插入");
         } else {
           d.results[i].msg = m;
         }
@@ -4929,15 +4936,13 @@ async function startDecomp() {
 
     /* 有层没拿到纯色底：说清楚原因 + 给下一步动作（否则用户只看到"元素层带着整幅背景"） */
     if (probeFailN > 0) {
-      const tip = "⚠ " + probeFailN + " 层没拿到纯洋红底：模型没照做「只画元素 + 平铺洋红」的指令，" +
-        "这些层保留的是整幅生成图（没有蒙版）。建议把拆图模型换成 gpt-image-2 / 2.5 后重试。";
+      const tip = t("⚠ {n} 层没拿到纯洋红底：模型没照做「只画元素 + 平铺洋红」的指令，这些层保留的是整幅生成图（没有蒙版）。建议把拆图模型换成 gpt-image-2 / 2.5 后重试。", { n: probeFailN });
       log(tip, "err");
       diag("decomp: probe failed " + probeFailN + " layer(s)");
     }
     /* 透明通道模式（nano-banana-3）没拿到透明底：模型返回了不透明图 */
     if (alphaFailN > 0) {
-      const tip = "⚠ " + alphaFailN + " 层没返回透明底 PNG（模型给了不透明图，没有可用 alpha）：" +
-        "这些层保留的是整幅生成图（没有蒙版）。可重试一次；仍不行可改回支持纯色底抠色的模型。";
+      const tip = t("⚠ {n} 层没返回透明底 PNG（模型给了不透明图，没有可用 alpha）：这些层保留的是整幅生成图（没有蒙版）。可重试一次；仍不行可改回支持纯色底抠色的模型。", { n: alphaFailN });
       log(tip, "err");
       diag("decomp: alpha probe failed " + alphaFailN + " layer(s)");
     }
@@ -4948,16 +4953,18 @@ async function startDecomp() {
       return r.status === "err" && /excessive system load|get image url failed|429|rate limit|too many/i.test(String(r.msg || ""));
     });
     if (loadErr) {
-      log("⚠ 有层是模型服务端限流失败的（excessive system load / 取图失败），不是本地出错。" +
-        "已自动退避重试过；若仍失败，等 1–2 分钟再点「再拆一张」即可（描述与蓝图会保留）。", "err");
+      log(t("⚠ 有层是模型服务端限流失败的（excessive system load / 取图失败），不是本地出错。已自动退避重试过；若仍失败，等 1–2 分钟再点「再拆一张」即可（描述与蓝图会保留）。"), "err");
       diag("decomp: 检测到服务端限流失败");
     }
 
     const total = Math.round((Date.now() - t0) / 1000);
     d.running = false;
     renderDecompView();
-    const doneMsg = "完成（总耗时 " + total + " 秒）：成功 " + okN + " 层" + (errN ? (" · 失败 " + errN + " 层") : "") +
-      " · 已创建文档「" + d.outDocName + "」（图层组可再编辑；各层已归档到历史）";
+    const doneMsg = t("完成（总耗时 {total} 秒）：成功 {ok} 层{err} · 已创建文档「{doc}」（图层组可再编辑；各层已归档到历史）", {
+      total: total, ok: okN,
+      err: errN ? " · " + t("失败 {n} 层", { n: errN }) : "",
+      doc: d.outDocName
+    });
     dcSetRunMsg(doneMsg, errN ? "err" : "ok");
     log(doneMsg, errN ? "err" : "ok");
     diag("=== decomp end === ok=" + okN + " err=" + errN);
@@ -4965,8 +4972,8 @@ async function startDecomp() {
     d.running = false;
     renderDecompView();
     diag("decomp fatal: " + ((e && e.stack) || String(e)));
-    dcSetRunMsg("拆图失败：" + (e && e.message ? e.message : String(e)), "err");
-    log("拆图失败: " + (e && e.message ? e.message : String(e)), "err");
+    dcSetRunMsg(t("拆图失败：{err}", { err: (e && e.message ? e.message : String(e)) }), "err");
+    log(t("拆图失败：{err}", { err: (e && e.message ? e.message : String(e)) }), "err");
   } finally {
     setRunning(false);
   }

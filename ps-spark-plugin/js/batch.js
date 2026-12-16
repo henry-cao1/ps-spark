@@ -147,10 +147,12 @@ async function batchPickFolder() {
     BATCH.files = entries.filter(function (e) {
       return e && e.isFile && BATCH_IMG_RE.test(e.name);
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    showBatchStatus("已选文件夹：" + (f.nativePath || f.name) + " · " + BATCH.files.length + " 张图", BATCH.files.length ? "ok" : "err");
+    showBatchStatus(t("已选文件夹：{path} · {n} 张图", {
+      path: (f.nativePath || f.name), n: BATCH.files.length
+    }), BATCH.files.length ? "ok" : "err");
     renderBatchView();
   } catch (e) {
-    showBatchStatus("选择文件夹失败：" + ((e && e.message) || e), "err");
+    showBatchStatus(t("选择文件夹失败：{err}", { err: ((e && e.message) || e) }), "err");
   }
 }
 
@@ -175,12 +177,15 @@ async function batchPickCsv() {
         BATCH.folder = f.parent;
       } catch (eDir) { diag("batch csv: 读取同目录图片失败 " + ((eDir && eDir.message) || eDir)); }
     }
-    showBatchStatus("已读 CSV：" + f.name + " · " + parsed.rows.length + " 行 · 列：" + parsed.cols.join(" / ") +
-      (BATCH.files.length ? (" · 同目录 " + BATCH.files.length + " 张图") : ""),
-      parsed.rows.length ? "ok" : "err");
+    showBatchStatus(t("已读 CSV：{name} · {rows} 行 · 列：{cols}{same}", {
+      name: f.name,
+      rows: parsed.rows.length,
+      cols: parsed.cols.join(" / "),
+      same: BATCH.files.length ? t(" · 同目录 {n} 张图", { n: BATCH.files.length }) : ""
+    }), parsed.rows.length ? "ok" : "err");
     renderBatchView();
   } catch (e) {
-    showBatchStatus("读取 CSV 失败：" + ((e && e.message) || e), "err");
+    showBatchStatus(t("读取 CSV 失败：{err}", { err: ((e && e.message) || e) }), "err");
   }
 }
 
@@ -190,10 +195,10 @@ async function batchPickOutDir() {
     const f = await fs.getFolder();
     if (!f) return;
     BATCH.outDir = f;
-    showBatchStatus("输出目录：" + (f.nativePath || f.name), "ok");
+    showBatchStatus(t("输出目录：{path}", { path: (f.nativePath || f.name) }), "ok");
     renderBatchView();
   } catch (e) {
-    showBatchStatus("选择输出目录失败：" + ((e && e.message) || e), "err");
+    showBatchStatus(t("选择输出目录失败：{err}", { err: ((e && e.message) || e) }), "err");
   }
 }
 
@@ -211,10 +216,10 @@ function batchPlan() {
   const jobs = [];
   const errors = [];
   const inst = instById(BATCH.tool);
-  if (!inst) return { jobs: [], errors: ["请选择功能"] };
+  if (!inst) return { jobs: [], errors: [t("请选择功能")] };
 
   if (BATCH.src === "folder") {
-    if (!BATCH.files.length) errors.push("先选择源文件夹（或换成 CSV）");
+    if (!BATCH.files.length) errors.push(t("先选择源文件夹（或换成 CSV）"));
     BATCH.files.forEach(function (f, i) {
       const vars = {
         name: batchBaseName(f.name),
@@ -234,12 +239,12 @@ function batchPlan() {
       });
     });
   } else {
-    if (!BATCH.rows.length) errors.push("先选择 CSV 文件");
+    if (!BATCH.rows.length) errors.push(t("先选择 CSV 文件"));
     BATCH.rows.forEach(function (row) {
       batchExpandVars(row).forEach(function (vars) {
         const fname = vars.file || "";
         const entry = fname ? batchFindFile(fname) : null;
-        if (fname && !entry) errors.push("找不到文件：" + fname);
+        if (fname && !entry) errors.push(t("找不到文件：{fname}", { fname: fname }));
         const v = Object.assign({}, vars);
         v.name = v.name || batchBaseName(fname || ("row" + (jobs.length + 1)));
         v.index = jobs.length + 1;
@@ -259,13 +264,13 @@ function batchPlan() {
   /* 编辑类与相似图都必须有源图；只有文生图允许空画布（按行判断，CSV 可混排功能） */
   jobs.forEach(function (j) {
     if (j.entry) return;
-    const t = instById(j.tool);
-    if (t && t.id !== "text2img") {
-      const msg = "第 " + j.i + " 条没有源图（功能「" + t.name + "」需要图片）";
+    const toolInst = instById(j.tool);
+    if (toolInst && toolInst.id !== "text2img") {
+      const msg = t("第 {i} 条没有源图（功能「{tool}」需要图片）", { i: j.i, tool: t(toolInst.name) });
       if (errors.indexOf(msg) < 0) errors.push(msg);
     }
   });
-  if (jobs.length > 2000) errors.push("任务超过 2000 条，请拆小批（当前 " + jobs.length + " 条）");
+  if (jobs.length > 2000) errors.push(t("任务超过 2000 条，请拆小批（当前 {n} 条）", { n: jobs.length }));
   return { jobs: jobs.slice(0, 2000), errors: errors };
 }
 
@@ -280,41 +285,44 @@ function batchPreview() {
   const pInst = instById(BATCH.tool);
   const effModel = BATCH.model ||
     ((pInst && typeof defaultModelFor === "function") ? defaultModelFor(pInst.modelUse || "gen") : "");
-  sum.textContent = "共 " + r.jobs.length + " 条 · 带源图 " + withImg + " 条 · 纯生成 " + (r.jobs.length - withImg) +
-    " 条 · 输出 " + (BATCH.format === "psd" ? "PSD" : "PNG") +
-    " · 模型 " + (effModel || "未定") + (BATCH.model ? "" : "（跟随设置）") +
-    " · " + (BATCH.outDir ? "目录已选" : "未选输出目录");
+  sum.textContent = t("共 {total} 条 · 带源图 {withImg} 条 · 纯生成 {pure} 条 · 输出 {fmt} · 模型 {model}{follow} · {outDir}", {
+    total: r.jobs.length,
+    withImg: withImg,
+    pure: r.jobs.length - withImg,
+    fmt: (BATCH.format === "psd" ? "PSD" : "PNG"),
+    model: (effModel || t("未定")),
+    follow: BATCH.model ? "" : t("（跟随设置）"),
+    outDir: BATCH.outDir ? t("目录已选") : t("未选输出目录")
+  });
   host.appendChild(sum);
   r.jobs.slice(0, 3).forEach(function (j) {
     const row = el("div", "bt-item");
     row.appendChild(el("span", "bt-index", "#" + j.i));
     const main = el("div", "bt-main");
-    main.appendChild(el("div", "bt-name", (j.entry ? j.entry.name : "（新建画布）") + " → " + batchSafeName(j.name)));
-    main.appendChild(el("div", "bt-sub", (j.prompt || "（无提示词）").slice(0, 60)));
+    main.appendChild(el("div", "bt-name", (j.entry ? j.entry.name : t("（新建画布）")) + " → " + batchSafeName(j.name)));
+    main.appendChild(el("div", "bt-sub", (j.prompt || t("（无提示词）")).slice(0, 60)));
     row.appendChild(main);
     host.appendChild(row);
   });
-  if (r.jobs.length > 3) host.appendChild(el("div", "dim-note", "…… 其余 " + (r.jobs.length - 3) + " 条运行时逐条显示"));
+  if (r.jobs.length > 3) host.appendChild(el("div", "dim-note",
+    t("…… 其余 {n} 条运行时逐条显示", { n: r.jobs.length - 3 })));
   if (r.errors.length) {
     const e = el("div", "status-line err");
-    const en = (typeof i18nLang === "function") && i18nLang() === "en";
-    let msg = r.errors.slice(0, 3).map(batchText).join(en ? "; " : "；");
-    if (r.errors.length > 3) msg += batchText("等 " + r.errors.length + " 条");
-    e.textContent = msg;
+    e.textContent = r.errors.slice(0, 3).join(t("；")) +
+      (r.errors.length > 3 ? t(" 等 {n} 条", { n: r.errors.length }) : "");
     host.appendChild(e);
   }
-  if (r.jobs.length) showBatchStatus("已规划 " + r.jobs.length + " 条任务，确认后点「开始批量」", "");
-  batchFlush(host);
+  if (r.jobs.length) showBatchStatus(t("已规划 {n} 条任务，确认后点「开始批量」", { n: r.jobs.length }), "");
 }
 
 /* ---------------- 执行 ---------------- */
 
-function batchStatusText(t) {
-  if (t === "run") return "运行中";
-  if (t === "ok") return "完成";
-  if (t === "err") return "失败";
-  if (t === "skip") return "跳过";
-  return "等待";
+function batchStatusText(st) {
+  if (st === "run") return t("运行中");
+  if (st === "ok") return t("完成");
+  if (st === "err") return t("失败");
+  if (st === "skip") return t("跳过");
+  return t("等待");
 }
 
 async function batchOpenDoc(entry) {
@@ -324,7 +332,7 @@ async function batchOpenDoc(entry) {
   }, "PS Spark: 批量打开源图", 1).catch(function (e) {
     diag("batch open warn: " + ((e && e.message) || e));
   });
-  if (!doc) throw new Error("打不开源图：" + entry.name);
+  if (!doc) throw new Error(t("打不开源图：{name}", { name: entry.name }));
   try { app.activeDocument = doc; } catch (e) { /* ignore */ }
   return doc;
 }
@@ -358,7 +366,7 @@ async function batchCreateCanvas(sizeText) {
   await execModal(async function () {
     doc = await makeDoc(w, h, "psspark_batch");
   }, "PS Spark: 批量新建画布", 1);
-  if (!doc) throw new Error("新建画布失败");
+  if (!doc) throw new Error(t("新建画布失败"));
   try { app.activeDocument = doc; } catch (e) { /* ignore */ }
   return doc;
 }
@@ -388,7 +396,7 @@ async function batchExport(doc, job, fileName) {
 
 async function batchRunOne(job) {
   const inst = instById(job.tool);
-  if (!inst) throw new Error("功能不存在：" + job.tool);
+  if (!inst) throw new Error(t("功能不存在：{tool}", { tool: job.tool }));
   const prevDoc = app.activeDocument;
   let doc = null, opened = false, created = false;
   try {
@@ -399,7 +407,7 @@ async function batchRunOne(job) {
       doc = await batchCreateCanvas(job.size);
       created = true;
     }
-    if (!BATCH.outDir) throw new Error("未选择输出目录");
+    if (!BATCH.outDir) throw new Error(t("未选择输出目录"));
 
     const params = {};
     if (job.size) params.size = job.size;
@@ -426,11 +434,11 @@ async function batchRunOne(job) {
       }
     }
     if (BATCH.cancel) {
-      const ce = new Error("已取消");
+      const ce = new Error(t("已取消"));
       ce.canceled = true;
       throw ce;
     }
-    if (!run || !run.ok) throw new Error((run && run.error) || "未执行（可能有其它运行占用）");
+    if (!run || !run.ok) throw new Error((run && run.error) || t("未执行（可能有其它运行占用）"));
 
     const outName = batchOutName(job);
     const written = await batchExport(doc, job, outName);
@@ -449,12 +457,12 @@ async function batchRun() {
     showBatchStatus(r.errors.slice(0, 2).join("；"), "err");
     return;
   }
-  if (!r.jobs.length) { showBatchStatus("没有可执行的任务", "err"); return; }
-  if (!BATCH.outDir) { showBatchStatus("先选择输出目录", "err"); return; }
+  if (!r.jobs.length) { showBatchStatus(t("没有可执行的任务"), "err"); return; }
+  if (!BATCH.outDir) { showBatchStatus(t("先选择输出目录"), "err"); return; }
 
   BATCH.jobs = r.jobs;
   BATCH.results = r.jobs.map(function (j) {
-    return { i: j.i, name: j.entry ? j.entry.name : ("画布 " + (j.size || "1024x1024")), status: "wait", error: "", ms: 0 };
+    return { i: j.i, name: j.entry ? j.entry.name : t("画布 {size}", { size: (j.size || "1024x1024") }), status: "wait", error: "", ms: 0 };
   });
   BATCH.running = true;
   BATCH.cancel = false;
@@ -496,33 +504,25 @@ async function batchRun() {
   const okN = BATCH.results.filter(function (x) { return x.status === "ok"; }).length;
   const errN = BATCH.results.filter(function (x) { return x.status === "err"; }).length;
   const skipN = BATCH.results.filter(function (x) { return x.status === "skip"; }).length;
-  showBatchStatus("批量结束：成功 " + okN + " · 失败 " + errN + " · 跳过 " + skipN +
-    " · 用时 " + Math.round((Date.now() - t0) / 1000) + "s", errN ? "err" : "ok");
+  showBatchStatus(t("批量结束：成功 {ok} · 失败 {err} · 跳过 {skip} · 用时 {sec}s", {
+    ok: okN, err: errN, skip: skipN, sec: Math.round((Date.now() - t0) / 1000)
+  }), errN ? "err" : "ok");
   diag("batch done: ok=" + okN + " err=" + errN + " skip=" + skipN);
 }
 
 function batchCancel() {
   if (!BATCH.running) return;
   BATCH.cancel = true;
-  showBatchStatus("正在取消…（当前这条跑完就停）", "");
+  showBatchStatus(t("正在取消…（当前这条跑完就停）"), "");
 }
 
 /* ---------------- 界面 ---------------- */
-
-function batchText(s) {
-  return (typeof i18nText === "function") ? i18nText(s) : s;
-}
-
-function batchFlush(root) {
-  if (typeof i18nFlush === "function") i18nFlush(root);
-}
 
 function showBatchStatus(text, cls) {
   const elx = $("batchStatus");
   if (elx) {
     elx.textContent = text;
     elx.className = "status-line" + (cls ? (" " + cls) : "");
-    batchFlush(elx);
   }
 }
 
@@ -539,7 +539,10 @@ function renderBatchProgress() {
   bar.appendChild(fill);
   host.appendChild(bar);
   const line = el("div", "status-line" + (BATCH.cancel ? " err" : ""));
-  line.textContent = (BATCH.running ? "运行中 " : "已结束 ") + BATCH.done + " / " + BATCH.total + "（" + pct + "%）";
+  line.textContent = t("{state} {done} / {total}（{pct}%）", {
+    state: BATCH.running ? t("运行中") : t("已结束"),
+    done: BATCH.done, total: BATCH.total, pct: pct
+  });
   host.appendChild(line);
 
   const list = el("div", "bt-results");
@@ -554,7 +557,6 @@ function renderBatchProgress() {
     list.appendChild(row);
   });
   host.appendChild(list);
-  batchFlush(host);
 }
 
 function batchField(label, node) {
@@ -592,8 +594,10 @@ function renderBatchView() {
     row.appendChild(b);
     c1.appendChild(row);
     c1.appendChild(el("div", "dim-note", BATCH.folder
-      ? ("已选：" + (BATCH.folder.nativePath || BATCH.folder.name) + " · " + BATCH.files.length + " 张图（只读一层）")
-      : "选择装源图的文件夹；支持 PNG / JPG / PSD / TIFF / WebP。输出另选目录，不覆盖原图。"));
+      ? t("已选：{path} · {n} 张图（只读一层）", {
+          path: (BATCH.folder.nativePath || BATCH.folder.name), n: BATCH.files.length
+        })
+      : t("选择装源图的文件夹；支持 PNG / JPG / PSD / TIFF / WebP。输出另选目录，不覆盖原图。")));
   } else {
     const b = el("button", "secondary", BATCH.csv ? "重新选择 CSV…" : "选择 CSV 文件…");
     b.type = "button";
@@ -602,11 +606,14 @@ function renderBatchView() {
     row.appendChild(b);
     c1.appendChild(row);
     c1.appendChild(el("div", "dim-note", BATCH.csv
-      ? ("已读：" + BATCH.csv.name + " · " + BATCH.rows.length + " 行 · 列：" + BATCH.cols.join(" / ") +
-        " · 可用源图 " + BATCH.files.length + " 张（CSV 同目录，只读一层）")
-      : "列名：file / prompt / model / size / tool / output，其余列作为占位符。单元格里用 | 分隔多值可展开矩阵。file 列相对 CSV 所在目录。"));
+      ? t("已读：{name} · {rows} 行 · 列：{cols} · 可用源图 {n} 张（CSV 同目录，只读一层）", {
+          name: BATCH.csv.name, rows: BATCH.rows.length,
+          cols: BATCH.cols.join(" / "), n: BATCH.files.length
+        })
+      : t("列名：file / prompt / model / size / tool / output，其余列作为占位符。单元格里用 | 分隔多值可展开矩阵。file 列相对 CSV 所在目录。")));
     if (BATCH.csv && !BATCH.files.length) {
-      c1.appendChild(el("div", "dim-note", "没读到同目录的图：先切到「文件夹」选一次源图目录，再切回「CSV 清单」，file 列就能对上。"));
+      c1.appendChild(el("div", "dim-note",
+        t("没读到同目录的图：先切到「文件夹」选一次源图目录，再切回「CSV 清单」，file 列就能对上。")));
     }
     if (!BATCH.csv) {
       const tplBtn = el("button", "sc-fix", "生成 CSV 模板…");
@@ -642,9 +649,10 @@ function renderBatchView() {
 
   const ta = el("textarea", "ta-prompt");
   ta.value = BATCH.prompt;
-  ta.placeholder = "提示词模板：{{name}} 取文件名，CSV 里任意列都能当占位符，例如：把背景换成{{scene}}，主色{{color}}";
+  ta.placeholder = t("提示词模板：{{name}} 取文件名，CSV 里任意列都能当占位符，例如：把背景换成{{scene}}，主色{{color}}");
   ta.addEventListener("input", function () { BATCH.prompt = ta.value; });
-  c2.appendChild(el("div", "dim-note", "建议用「相似图 / 抠图 / 局部重绘 / 文生图」；需要选区的功能（换色等）在没有选区的源图上会逐条失败并记在结果里。"));
+  c2.appendChild(el("div", "dim-note",
+    t("建议用「相似图 / 抠图 / 局部重绘 / 文生图」；需要选区的功能（换色等）在没有选区的源图上会逐条失败并记在结果里。")));
   c2.appendChild(batchField("提示词模板", ta));
   const tools = el("div", "prompt-tools");
   if (typeof attachPasteTools === "function") attachPasteTools(ta, tools, function () { BATCH.prompt = ta.value; });
@@ -661,10 +669,10 @@ function renderBatchView() {
   orow.appendChild(ob);
   c3.appendChild(orow);
   c3.appendChild(el("div", "dim-note", BATCH.outDir
-    ? ("输出到：" + (BATCH.outDir.nativePath || BATCH.outDir.name))
-    : "另存到独立目录，不覆盖源文件；同名自动加 -2、-3。"));
+    ? t("输出到：{path}", { path: (BATCH.outDir.nativePath || BATCH.outDir.name) })
+    : t("另存到独立目录，不覆盖源文件；同名自动加 -2、-3。")));
 
-  const fmt = UI.makeDropdown([["png", "PNG"], ["psd", "PSD（保留图层）"]], BATCH.format, function (v) {
+  const fmt = UI.makeDropdown([["png", "PNG"], ["psd", t("PSD（保留图层）")]], BATCH.format, function (v) {
     BATCH.format = v;
     renderBatchView();
   });
@@ -676,7 +684,8 @@ function renderBatchView() {
   nameInput.placeholder = "{name}_{index}";
   nameInput.addEventListener("input", function () { BATCH.nameTpl = nameInput.value; });
   c3.appendChild(batchField("命名模板", nameInput));
-  c3.appendChild(el("div", "dim-note", "可用：{index} 序号 · {name} 源文件名 · {{列名}}；非法字符自动替换。"));
+  c3.appendChild(el("div", "dim-note",
+    t("可用：{index} 序号 · {name} 源文件名 · {{列名}}；非法字符自动替换。")));
   host.appendChild(c3);
 
   /* 4) 执行 */
@@ -700,10 +709,10 @@ function renderBatchView() {
   c4.appendChild(prow);
   const st = el("div", "status-line");
   st.id = "batchStatus";
-  st.textContent = BATCH.running ? "运行中…" : "";
+  st.textContent = BATCH.running ? t("运行中…") : "";
   c4.appendChild(st);
   c4.appendChild(el("div", "dim-note",
-    "串行执行：每条 = 打开源图 → 跑一次当前功能 → 导出 → 关文档。失败不中断，结束后看下面列表。"));
+    t("串行执行：每条 = 打开源图 → 跑一次当前功能 → 导出 → 关文档。失败不中断，结束后看下面列表。")));
   host.appendChild(c4);
 
   const prevHost = el("div", "");
@@ -716,7 +725,6 @@ function renderBatchView() {
   if (BATCH.total) renderBatchProgress();
 
   if (BATCH.jobs.length && !BATCH.running) batchPreview();
-  batchFlush(host);
 }
 
 /* CSV 模板：让用户先跑一条看效果 */
@@ -724,14 +732,16 @@ async function batchSaveCsvTemplate() {
   try {
     const sample = [
       "file,prompt,color,scene,size,output",
-      "a.png,把背景换成{{scene}}，主色{{color}},红|蓝,海边|室内,1024x1024,a_{{color}}",
-      "b.png,把商品放到{{scene}}里，主光{{color}},暖光|冷光,棚拍,,b_{{scene}}"
+      "a.png," + t("把背景换成{{scene}}，主色{{color}}") + "," + t("红|蓝") + "," + t("海边|室内") + ",1024x1024,a_{{color}}",
+      "b.png," + t("把商品放到{{scene}}里，主光{{color}}") + "," + t("暖光|冷光") + "," + t("棚拍") + ",,b_{{scene}}"
     ].join("\n");
     const f = await fs.getFileForSaving("psspark-batch-template.csv", { types: ["csv"] });
     if (!f) return;
     await f.write(sample, { format: formats.utf8 });
-    showBatchStatus("模板已保存：" + (f.nativePath || f.name) + "（file 列填文件夹里的文件名）", "ok");
+    showBatchStatus(t("模板已保存：{path}（file 列填文件夹里的文件名）", {
+      path: (f.nativePath || f.name)
+    }), "ok");
   } catch (e) {
-    showBatchStatus("保存模板失败：" + ((e && e.message) || e), "err");
+    showBatchStatus(t("保存模板失败：{err}", { err: ((e && e.message) || e) }), "err");
   }
 }

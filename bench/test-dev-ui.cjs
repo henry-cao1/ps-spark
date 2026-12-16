@@ -345,10 +345,10 @@ setTimeout(function () {
     var ov=document.getElementById('selfcheckOverlay'); if(ov) ov.classList.remove('hidden');
     SELFCHECK.running=false;
     SELFCHECK.items=[
-      scItem('ps','Photoshop 版本','ok','Photoshop 26.1.0（要求 ≥ 24.4）'),
-      scItem('image','图像服务 API Key','fail','连不上 https://example.com：timeout（检查网络 / 代理 / 节点地址）',{text:'去设置',section:'secImage'}),
-      scItem('text','文本服务（可选）','warn','未配置：拆图蓝图、提示词助手、一句话定位不可用；只做生成/编辑可以忽略',{text:'去配置',section:'secText'}),
-      scItem('storage','历史目录','ok','可写：/tmp/psspark')
+      scItem('ps','Photoshop 版本','ok',t('Photoshop {v}（要求 ≥ {min}）',{v:'26.1.0',min:'24.4'})),
+      scItem('image','图像服务 API Key','fail',t('连不上 {base}：{err}（检查网络 / 代理 / 节点地址）',{base:'https://example.com',err:'timeout'}),{text:'去设置',section:'secImage'}),
+      scItem('text','文本服务（可选）','warn',t('未配置：拆图蓝图、提示词助手、一句话定位不可用；只做生成/编辑可以忽略'),{text:'去配置',section:'secText'}),
+      scItem('storage','历史目录','ok',t('可写：{path}',{path:'/tmp/psspark'}))
     ];
     scRender();
   })()`);
@@ -359,39 +359,39 @@ setTimeout(function () {
     w.eval("(document.querySelector('#scList .sc-fix')||{}).textContent") === "Open settings" &&
     w.eval("document.querySelectorAll('#scList .sc-detail')[0].textContent") === "Photoshop 26.1.0 (requires ≥ 24.4)" &&
     w.eval("document.querySelectorAll('#scList .sc-detail')[1].textContent") === "Cannot reach https://example.com: timeout (check network / proxy / node URL)" &&
-    w.eval("document.getElementById('scSummary').textContent") === "1 check(s) failed, 1 need attention; use the button on the right of each row",
+    w.eval("document.getElementById('scSummary').textContent") === "1 check(s) failed, 1 to review; use the buttons on the right of each row",
     scBadges + " | " + w.eval("document.getElementById('scSummary').textContent"));
 
   w.eval(`(function(){
     SELFCHECK.items=[
-      scItem('comfy','本地 ComfyUI（可选）','fail','Qwen Edit（缺 模型 a、模型 b） · 点「适配本机模型」或补模型/节点',{text:'去适配',section:'secComfy'}),
-      scItem('network','网络通道','warn','直连被阻断',{text:'去设置',section:'secImage'}),
-      scItem('internal','自检本身出错','skip','未知错误')
+      scItem('comfy','本地 ComfyUI（可选）','fail',t('{list} · 点「适配本机模型」或补模型/节点',{list:t('{name}（缺 {items}）',{name:'Qwen Edit',items:t('模型 {f}',{f:'a'})+t('、')+t('模型 {f}',{f:'b'})})}),{text:'去适配',section:'secComfy'}),
+      scItem('network','网络通道','warn',t('直连被阻断'),{text:'去设置',section:'secImage'}),
+      scItem('internal',t('自检本身出错'),'skip',t('未知错误'))
     ];
     scRender();
   })()`);
   ck("i18n：自检页 Comfy 缺模型 / 网络代理 / 跳过项英文正常",
     zhIn("#selfcheckOverlay").length === 0 &&
     w.eval("document.querySelectorAll('#scList .sc-detail')[0].textContent") ===
-      "Qwen Edit (missing model a, model b) · click “Adapt local models” or install missing models/nodes" &&
+      "Qwen Edit (missing model a, model b) · click “Adapt local models” or add the missing models/nodes" &&
     w.eval("document.querySelectorAll('#scList .sc-detail')[1].textContent") ===
       "Direct connection blocked" &&
     w.eval("Array.prototype.map.call(document.querySelectorAll('#scList .sc-badge'),function(x){return x.textContent;}).join(',')") === "Failed,Notice,Optional",
     zhIn("#selfcheckOverlay").slice(0, 3).join(" | "));
 
-  w.eval(`(function(){SELFCHECK.items=[scItem('ps','Photoshop 版本','ok','Photoshop 26.1.0（要求 ≥ 24.4）'),scItem('storage','历史目录','ok','可写：/tmp')];scRender();})()`);
+  w.eval(`(function(){SELFCHECK.items=[scItem('ps','Photoshop 版本','ok',t('Photoshop {v}（要求 ≥ {min}）',{v:'26.1.0',min:'24.4'})),scItem('storage','历史目录','ok',t('可写：{path}',{path:'/tmp'}))];scRender();})()`);
   ck("i18n：自检全部通过摘要英文",
-    w.eval("document.getElementById('scSummary').textContent") === "All passed (2 checks)",
+    w.eval("document.getElementById('scSummary').textContent") === "All passed (2)",
     w.eval("document.getElementById('scSummary').textContent"));
-  w.eval(`(function(){SELFCHECK.items=[scItem('text','文本服务（可选）','warn','未配置本地模型：不影响云端功能，需要本机出图时再配',{text:'去配置',section:'secText'})];scRender();})()`);
+  w.eval(`(function(){SELFCHECK.items=[scItem('text','文本服务（可选）','warn',t('未配置本地模型：不影响云端功能，需要本机出图时再配'),{text:'去配置',section:'secText'})];scRender();})()`);
   ck("i18n：自检可选未配置摘要英文",
-    w.eval("document.getElementById('scSummary').textContent") === "Core features work; 1 optional item(s) not configured" &&
+    w.eval("document.getElementById('scSummary').textContent") === "Basic features are ready; 1 optional item(s) not configured" &&
     zhIn("#selfcheckOverlay").length === 0,
     w.eval("document.getElementById('scSummary').textContent"));
 
-  w.eval(`scSetStatus("诊断信息已复制（不含 Key，可直接发给反馈邮箱）", "ok")`);
+  w.eval(`setStatusEl("scSummary", t("诊断信息已复制（不含 Key，可直接发给反馈邮箱）"), "ok")`);
   ck("i18n：自检复制诊断反馈已翻译",
-    w.eval("document.getElementById('scSummary').textContent") === "Diagnostics copied (no keys included; safe to send to the feedback email)",
+    w.eval("document.getElementById('scSummary').textContent") === "Diagnostics copied (no keys included; safe to send to the feedback mailbox)",
     w.eval("document.getElementById('scSummary').textContent"));
 
   w.eval(`(function(){
@@ -418,9 +418,9 @@ setTimeout(function () {
   })()`);
   ck("i18n：批量预览摘要 / 状态 / 无提示词已翻译",
     zhIn("#view-batch").length === 0 &&
-    /^Total 2 · with source 2 · text-only 0 · output PNG · model .+ · output folder set$/
+    /^2 job\(s\) · 2 with source · 0 text-only · output PNG · model .+ · output folder selected$/
       .test(d.querySelector("#batchPreview .dim-note").textContent) &&
-    d.getElementById("batchStatus").textContent === "2 job(s) planned; click “Start batch” to run" &&
+    d.getElementById("batchStatus").textContent === "Planned 2 job(s); review then click “Start batch”" &&
     d.getElementById("batchHost").textContent.indexOf("(no prompt)") >= 0,
     d.querySelector("#batchPreview .dim-note").textContent + " | " + d.getElementById("batchStatus").textContent);
 
@@ -432,33 +432,34 @@ setTimeout(function () {
   const csvErr = d.querySelector("#batchPreview .status-line.err");
   ck("i18n：批量规划错误列表逐条翻译",
     zhIn("#view-batch").length === 0 && !!csvErr &&
-    csvErr.textContent === "File not found: nope.png; Job 1 has no source image (the “Similar image” feature needs an image)",
+    csvErr.textContent === "File not found: nope.png; Job 1 has no source image (the tool “Similar image” needs an image)",
     csvErr ? csvErr.textContent : "(none)");
 
   w.eval(`(function(){
     BATCH.running=true; BATCH.done=1; BATCH.total=2; BATCH.cancel=false;
-    BATCH.results=[{i:1,name:'a.png',status:'ok',error:'',ms:100},{i:2,name:'画布 1024x1024',status:'err',error:'未选择输出目录',ms:50}];
+    BATCH.results=[{i:1,name:'a.png',status:'ok',error:'',ms:100},{i:2,name:t('画布 {size}',{size:'1024x1024'}),status:'err',error:'未选择输出目录',ms:50}];
     var p=document.getElementById('batchProgress'); if(p) p.classList.remove('hidden');
     renderBatchProgress();
   })()`);
   ck("i18n：批量进度 / 结果状态 / 错误已翻译",
     zhIn("#batchProgress").length === 0 &&
     d.getElementById("batchProgress").textContent.indexOf("Running 1 / 2 (50%)") >= 0 &&
-    d.getElementById("batchProgress").textContent.indexOf("Canvas 1024x1024") >= 0 &&
+    d.getElementById("batchProgress").textContent.indexOf("canvas 1024x1024") >= 0 &&
     d.getElementById("batchProgress").textContent.indexOf("No output folder selected") >= 0 &&
     d.getElementById("batchProgress").textContent.indexOf("Done") >= 0 &&
     d.getElementById("batchProgress").textContent.indexOf("Failed") >= 0,
     d.getElementById("batchProgress").textContent.replace(/\s+/g, " ").slice(0, 120));
 
-  w.eval(`showBatchStatus("批量结束：成功 1 · 失败 1 · 跳过 0 · 用时 3s", "err")`);
+  w.eval(`showBatchStatus(t("批量结束：成功 {ok} · 失败 {err} · 跳过 {skip} · 用时 {sec}s",{ok:1,err:1,skip:0,sec:3}), "err")`);
   ck("i18n：批量结束状态英文",
-    w.eval("document.getElementById('batchStatus').textContent") === "Batch finished: 1 succeeded · 1 failed · 0 skipped · took 3s",
+    w.eval("document.getElementById('batchStatus').textContent") === "Batch finished: 1 succeeded · 1 failed · 0 skipped · 3s elapsed",
     w.eval("document.getElementById('batchStatus').textContent"));
 
   w.eval(`(function(){
     i18nSetLang('zh');
     BATCH.running=false; BATCH.src='folder'; BATCH.folder=null; BATCH.files=[]; BATCH.outDir=null; BATCH.jobs=[]; BATCH.total=0; BATCH.results=[];
     renderBatchView();
+    if (typeof scRender === 'function') scRender();
   })()`);
   ck("i18n：批量页切回中文恢复",
     d.getElementById("batchHost").textContent.indexOf("开始批量") >= 0 &&
@@ -467,7 +468,7 @@ setTimeout(function () {
   ck("i18n：自检页切回中文恢复",
     d.querySelector("#selfcheckOverlay .t").textContent === "环境自检" &&
     w.eval("Array.prototype.map.call(document.querySelectorAll('#scList .sc-badge'),function(x){return x.textContent;}).join(',')") === "注意" &&
-    w.eval("document.getElementById('scSummary').textContent") === "诊断信息已复制（不含 Key，可直接发给反馈邮箱）",
+    w.eval("document.getElementById('scSummary').textContent") === "基础功能可用，1 项可选未配置",
     d.querySelector("#selfcheckOverlay .t").textContent + " | " + w.eval("document.getElementById('scSummary').textContent"));
 
   w.eval("App.editInstance=''; i18nSetLang('zh')");
