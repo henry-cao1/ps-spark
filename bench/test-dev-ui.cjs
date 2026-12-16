@@ -365,7 +365,7 @@ setTimeout(function () {
   w.eval(`(function(){
     SELFCHECK.items=[
       scItem('comfy','本地 ComfyUI（可选）','fail','Qwen Edit（缺 模型 a、模型 b） · 点「适配本机模型」或补模型/节点',{text:'去适配',section:'secComfy'}),
-      scItem('network','网络通道','warn','直连被阻断，但本地代理可用，请求会自动改走代理（代理模式：direct-first）',{text:'去设置',section:'secImage'}),
+      scItem('network','网络通道','warn','直连被阻断',{text:'去设置',section:'secImage'}),
       scItem('internal','自检本身出错','skip','未知错误')
     ];
     scRender();
@@ -375,7 +375,7 @@ setTimeout(function () {
     w.eval("document.querySelectorAll('#scList .sc-detail')[0].textContent") ===
       "Qwen Edit (missing model a, model b) · click “Adapt local models” or install missing models/nodes" &&
     w.eval("document.querySelectorAll('#scList .sc-detail')[1].textContent") ===
-      "Direct connection is blocked, but the local helper is available; requests will switch to it automatically (proxy mode: direct-first)" &&
+      "Direct connection blocked" &&
     w.eval("Array.prototype.map.call(document.querySelectorAll('#scList .sc-badge'),function(x){return x.textContent;}).join(',')") === "Failed,Notice,Optional",
     zhIn("#selfcheckOverlay").slice(0, 3).join(" | "));
 

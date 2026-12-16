@@ -224,55 +224,37 @@ async function scCheckNetwork() {
   if (!base) return scItem("network", "网络通道", "skip", "未配置服务地址，跳过");
 
   const t0 = Date.now();
-  let direct = { ok: false, ms: 0, err: null };
+  let direct = { ok: false, ms: 0 };
   try {
     /* 只求「有没有 HTTP 响应」：4xx/5xx 都说明网络是通的 */
     await NET.direct({ method: "GET", url: String(base).replace(/\/+$/, "") + "/", timeout: 6000 });
     direct = { ok: true, ms: Date.now() - t0 };
   } catch (e) {
-    direct = { ok: false, ms: Date.now() - t0, err: e };
+    direct = { ok: false, ms: Date.now() - t0 };
   }
 
   /* helper 探测：先 XHR，失败再用 fetch 兜底。
      UXP 的 XHR 对 plugin:// 源访问 http 回环有已知限制，fetch 通常更宽松。 */
-  let helper = false, helperErr = "";
+  let helper = false;
   const HEALTH = "http://127.0.0.1:18765/health";
   try {
     const r = await NET.direct({ method: "GET", url: HEALTH, timeout: 1500 });
     helper = (r.status === 200 && NET.healthy(r.response));
-    if (!helper) helperErr = "XHR HTTP " + r.status;
   } catch (e) {
-    helperErr = "XHR: " + String((e && e.message) || e);
     try {
       const r2 = await fetch(HEALTH, { method: "GET" });
       const t2 = await r2.text();
-      if (r2.status === 200 && NET.healthy(t2)) {
-        helper = true; helperErr = "";
-      } else {
-        helperErr += " | fetch HTTP " + r2.status;
-      }
-    } catch (e3) {
-      helperErr += " | fetch: " + String((e3 && e3.message) || e3);
-    }
+      helper = (r2.status === 200 && NET.healthy(t2));
+    } catch (e3) { helper = false; }
   }
   if (direct.ok) {
     return scItem("network", "网络通道", "ok",
       "直连正常（" + direct.ms + "ms）" + (helper ? " · 另检测到本地代理" : ""));
   }
   if (helper) {
-    let mode = "";
-    try {
-      const al = await NET.allowlist();
-      if (al && al.mode) mode = "（代理模式：" + al.mode + "）";
-    } catch (e) { /* ignore */ }
-    return scItem("network", "网络通道", "warn",
-      "直连被阻断，但本地代理可用，请求会自动改走代理" + mode);
+    return scItem("network", "网络通道", "warn", "直连被阻断");
   }
-  const directErr = direct.err ? String(direct.err.message || direct.err) : "";
-  return scItem("network", "网络通道", "fail",
-    "直连失败且没有可用代理。直连=" + (directErr || "失败") +
-    "；代理探测=" + (helperErr || "未执行") +
-    "。若代理确实在跑，说明 UXP 的 XHR 访问 127.0.0.1 被拦（扩展权限/混合内容策略）",
+  return scItem("network", "网络通道", "fail", "直连被阻断",
     { text: "去设置", section: "secImage" });
 }
 

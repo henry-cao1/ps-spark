@@ -731,6 +731,7 @@ I18N.dict.en = {
   "未初始化（不影响生成，结果只留在图层）": "Not initialized (generation still works; results stay in layers only)",
   "网络通道": "Network route",
   "未配置服务地址，跳过": "No service URL configured; skipped",
+  "直连被阻断": "Direct connection blocked",
   "自检本身出错": "Self-check failed",
   "当前环境不支持写剪贴板": "Writing to the clipboard is not supported in this environment",
   "诊断信息已复制（不含 Key，可直接发给反馈邮箱）":
@@ -942,18 +943,6 @@ I18N.patterns = [
   [/^直连正常（(\d+)ms）( · 另检测到本地代理)?$/,
     function (full, ms, helper) {
       return "Direct connection OK (" + ms + "ms)" + (helper ? " · local helper also detected" : "");
-    }],
-  [/^直连被阻断，但本地代理可用，请求会自动改走代理(?:（代理模式：(.+)）)?$/,
-    function (full, mode) {
-      return "Direct connection is blocked, but the local helper is available; requests will switch to it automatically" +
-        (mode ? " (proxy mode: " + mode + ")" : "");
-    }],
-  [/^直连失败且没有可用代理。直连=(.+?)；代理探测=(.+?)。若代理确实在跑，说明 UXP 的 XHR 访问 127\.0\.0\.1 被拦（扩展权限\/混合内容策略）$/,
-    function (full, directErr, helperErr) {
-      return "Direct connection failed and no helper is available. direct=" +
-        (directErr === "失败" ? "failed" : directErr) + "; helper probe=" +
-        (helperErr === "未执行" ? "not run" : helperErr) +
-        ". If the helper is actually running, UXP XHR access to 127.0.0.1 is blocked (extension permission / mixed-content policy)";
     }],
   [/^可写：(.+)$/, "Writable: $1"],
   [/^不可写：(.+)（在设置 ▸ 历史记录里换一个目录）$/,
